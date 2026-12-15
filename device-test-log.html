@@ -142,23 +142,23 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
           </select>
         </div>
         <div class="field">
-          <label for="functionality">Functionality grade</label>
-          <select id="functionality">
+          <label for="lockState">Lock state <span class="hint">(required)</span></label>
+          <select id="lockState">
             <option value="">-- choose --</option>
-            <option>Fully functional</option>
-            <option>Partially functional</option>
-            <option>Unable to activate</option>
-            <option>Dead</option>
+            <option value="Locked">Locked</option>
+            <option value="Tracked">Tracked</option>
+            <option value="Unlocked">Unlocked</option>
           </select>
         </div>
       </div>
       <div class="field">
-        <label for="lockState">Lock state <span class="hint">(required)</span></label>
-        <select id="lockState">
+        <label for="functionality">Functionality grade</label>
+        <select id="functionality">
           <option value="">-- choose --</option>
-          <option value="Locked">Locked: can't be used (bound to an owner account, FRP, PIN, etc.)</option>
-          <option value="Tracked">Tracked: can be paired and used, but the owner can still see where it is (e.g. AirPods in Find My, DJI drones)</option>
-          <option value="Unlocked">Unlocked: not bound to any owner</option>
+          <option>Fully functional</option>
+          <option>Partially functional</option>
+          <option>Unable to activate</option>
+          <option>Dead</option>
         </select>
       </div>
       <div class="field">
@@ -421,6 +421,13 @@ function initDB(){
     }).catch(function(){ dbBlocked = true; db = null; entries = load(); });
   });
 }
+function canonLock(v){
+  var k = String(v || "").trim().toLowerCase();
+  if(!k) return "";
+  for(var i=0;i<LOCKS.length;i++){ if(LOCKS[i].toLowerCase()===k) return LOCKS[i]; }
+  var al = {"locked (frp/account)":"Locked","frp":"Locked","bound":"Locked","not locked":"Unlocked","unbound":"Unlocked"};
+  return Object.prototype.hasOwnProperty.call(al, k) ? al[k] : String(v).trim();
+}
 /* lock state migration: old entries stored Locked/Tracked as functionality */
 function migrateLock(e){
   var f = String(e.functionality || "").trim().toLowerCase();
@@ -432,6 +439,7 @@ function migrateLock(e){
     e.functionality = "";
   }
   if(e.lockState == null) e.lockState = "";
+  if(e.lockState === "Locked") e.functionality = "Unable to activate";
   return e;
 }
 function normalize(o){
@@ -440,6 +448,8 @@ function normalize(o){
   if(o.lockState == null && o.lock_state != null) o = Object.assign({}, o, {lockState: o.lock_state});
   FIELDS.forEach(function(f){ e[f] = o[f]==null ? "" : String(o[f]).trim(); });
   migrateLock(e);
+  e.lockState = canonLock(e.lockState);
+  if(e.lockState === "Locked") e.functionality = "Unable to activate";
   e.missingNone = o.missingNone === true || o.missingNone === "true" || o.missingNone === "yes" || o.missingNone === "1";
   if(e.missingNone) e.missingParts = "";
   e.startTime = fixDT(e.startTime); e.finishTime = fixDT(e.finishTime);
@@ -477,6 +487,9 @@ function writeForm(d){
   });
   $("missingNone").checked = !!d.missingNone;
   syncMissing();
+  funcAutoByLock = false;
+  applyLockRule(false);
+  if($("lockState").value === "Locked") funcAutoByLock = true; /* loaded as Locked: treat as set by the rule */
   editingId = d.editingId || null;
   updateEditUI();
   updateDuration();
@@ -485,6 +498,21 @@ function saveDraft(){ try { lsSet(DRAFT_KEY, JSON.stringify(readForm())); } catc
 function loadDraft(){ try { var r = lsGet(DRAFT_KEY); if(!r) return null; var d = JSON.parse(r); if(d && typeof d === "object") migrateLock(d); return d; } catch(e){ return null; } }
 function clearDraft(){ lsRemove(DRAFT_KEY); }
 
+/* Lock state Locked: functionality = Unable to activate, and the dropdown is disabled.
+   When leaving Locked, re-enable it and clear it only if it was set by this rule. */
+var funcAutoByLock = false;
+function applyLockRule(leaving){
+  var fn = $("functionality");
+  if($("lockState").value === "Locked"){
+    if(fn.value !== "Unable to activate") funcAutoByLock = true;
+    setSelect("functionality", "Unable to activate");
+    fn.disabled = true;
+  } else {
+    if(leaving && funcAutoByLock) fn.value = "";
+    funcAutoByLock = false;
+    fn.disabled = false;
+  }
+}
 function syncMissing(){
   var none = $("missingNone").checked;
   $("missingParts").disabled = none;
@@ -656,8 +684,8 @@ function renderList(){
       '<div class="badges">' +
         '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
         '<span class="badge">Look: '+esc(e.appearance||"--")+'</span>' +
-        '<span class="badge'+((e.functionality==="Dead"||e.functionality==="Unable to activate")?" bad":"")+'">Works: '+esc(dash(e.functionality))+'</span>' +
         '<span class="badge'+(lockBad?" bad":"")+'">Lock: '+esc(dash(e.lockState))+'</span>' +
+        '<span class="badge'+((e.functionality==="Dead"||e.functionality==="Unable to activate")?" bad":"")+'">Works: '+esc(dash(e.functionality))+'</span>' +
       '</div>' +
       '<div class="meta">Missing parts: '+esc(missing)+'</div>' +
       '<div class="meta">'+esc(fmtDT(e.startTime))+' to '+esc(e.finishTime ? fmtDT(e.finishTime).slice(-5) : "\u2014")+' &middot; '+esc(fmtDur(m))+'</div>' +
@@ -711,7 +739,7 @@ function renderAll(){ renderList(); renderStats(); renderBrands(); }
 /* ---------- CSV / JSON ---------- */
 var CSV_COLS = [
   ["ID","id"],["Company","company"],["Product name","productName"],["Model","model"],["Serial number","serial"],
-  ["Appearance grade","appearance"],["Functionality grade","functionality"],["lock_state","lockState"],["Missing parts","missingParts"],["No missing parts","missingNone"],
+  ["Appearance grade","appearance"],["lock_state","lockState"],["Functionality grade","functionality"],["Missing parts","missingParts"],["No missing parts","missingNone"],
   ["Final grade","finalGrade"],["Test start time","startTime"],["Test finish time","finishTime"],["Duration (minutes)","__dur"],
   ["Notes / issues","notes"],["Created at","createdAt"],["Updated at","updatedAt"]
 ];
@@ -855,6 +883,7 @@ on("entryForm", "keydown", function(ev){
 on("entryForm", "input", function(){ syncMissing(); updateDuration(); saveDraft(); });
 on("entryForm", "change", function(){ syncMissing(); updateDuration(); saveDraft(); });
 on("missingNone", "change", syncMissing);
+on("lockState", "change", function(){ applyLockRule(true); saveDraft(); });
 on("startNow", "click", function(){ $("startTime").value = nowLocal(); updateDuration(); saveDraft(); });
 on("finishNow", "click", function(){ $("finishTime").value = nowLocal(); updateDuration(); saveDraft(); });
 on("dupLast", "click", duplicateLast);
