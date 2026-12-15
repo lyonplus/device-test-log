@@ -150,6 +150,7 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
             <option value="Tracked">Tracked</option>
             <option value="Unlocked">Unlocked</option>
             <option value="Unable to power on">Unable to power on</option>
+            <option value="Unable to charge">Unable to charge</option>
           </select>
         </div>
       </div>
@@ -206,7 +207,7 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
       <div class="stat"><div class="n" id="stTotal">0</div><div class="l">Total devices</div></div>
       <div class="stat"><div class="n" id="stToday">0</div><div class="l">Today</div></div>
       <div class="stat"><div class="n" id="stAvg">--</div><div class="l">Avg test minutes</div></div>
-      <div class="stat"><div class="n" id="stBad">--</div><div class="l">Locked, tracked, unable to activate or dead</div></div>
+      <div class="stat"><div class="n" id="stBad">--</div><div class="l">Locked, tracked, can't charge, no Wi-Fi, can't activate or dead</div></div>
     </div>
     <div class="cols">
       <div><h3>By final grade</h3><table class="stats" id="stGrades"><tbody></tbody></table></div>
@@ -248,6 +249,7 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
         <option value="Tracked">Tracked</option>
         <option value="Unlocked">Unlocked</option>
         <option value="Unable to power on">Unable to power on</option>
+            <option value="Unable to charge">Unable to charge</option>
         <option value="__blank">Not set</option>
       </select>
     </div>
@@ -279,7 +281,7 @@ var DRAFT_KEY = "amDeviceTestLog.draft.v1";
 var GRADES = ["New","Open Box","Like New","Used","As Is"];
 var APPEAR = ["New","Like New","Scratch","Broken"];
 var FUNCS = ["Fully functional","Partially functional","No internet over Wi-Fi","Unable to activate","Dead"];
-var LOCKS = ["Locked","Tracked","Unlocked","Unable to power on"];
+var LOCKS = ["Locked","Tracked","Unlocked","Unable to power on","Unable to charge"];
 /* lock states that force a functionality and disable the dropdown */
 var LOCK_FORCES = {"Locked":"Unable to activate","Unable to power on":"Dead"};
 var FIELDS = ["company","productName","model","serial","appearance","functionality","lockState","missingParts","finalGrade","startTime","finishTime","notes"];
@@ -422,17 +424,33 @@ function initDB(){
         var m = entries.filter(function(e){ return r && e.id === String(r.id); })[0];
         return m && ((r.lockState || "") !== m.lockState || (r.functionality || "") !== m.functionality);
       });
+      if(migratePencil()) changed = true;
       return migrateOld().then(function(moved){
         if(changed && !moved) return dbWriteAll(entries).catch(function(){});
       });
     }).catch(function(){ dbBlocked = true; db = null; entries = load(); });
   });
 }
+/* one-time: Apple Pencil entries move to lock state "Unable to charge" (functionality kept) */
+var PENCIL_FLAG = "amDeviceTestLog.pencilUnableToCharge.v1";
+function migratePencil(){
+  if(lsGet(PENCIL_FLAG)) return false;
+  var n = 0;
+  entries.forEach(function(e){
+    var t = ((e.productName || "") + " " + (e.model || "")).toLowerCase();
+    if(t.indexOf("apple pencil") >= 0 && e.lockState !== "Unable to charge"){
+      if(!e.functionality && LOCK_FORCES[e.lockState]) e.functionality = LOCK_FORCES[e.lockState];
+      e.lockState = "Unable to charge"; n++;
+    }
+  });
+  lsSet(PENCIL_FLAG, "1");
+  return n > 0;
+}
 function canonLock(v){
   var k = String(v || "").trim().toLowerCase();
   if(!k) return "";
   for(var i=0;i<LOCKS.length;i++){ if(LOCKS[i].toLowerCase()===k) return LOCKS[i]; }
-  var al = {"locked (frp/account)":"Locked","frp":"Locked","bound":"Locked","not locked":"Unlocked","unbound":"Unlocked"};
+  var al = {"locked (frp/account)":"Locked","frp":"Locked","bound":"Locked","not locked":"Unlocked","unbound":"Unlocked","can't charge":"Unable to charge","cannot charge":"Unable to charge","cant charge":"Unable to charge","not charging":"Unable to charge"};
   return Object.prototype.hasOwnProperty.call(al, k) ? al[k] : String(v).trim();
 }
 /* lock state migration: old entries stored Locked/Tracked as functionality */
@@ -666,7 +684,7 @@ function deleteEntry(id){
 function cssEsc(s){ return String(s).replace(/["\\]/g, "\\$&"); }
 
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-function isProblem(e){ return e.lockState === "Locked" || e.lockState === "Tracked" || e.functionality === "Unable to activate" || e.functionality === "Dead" || e.functionality === "No internet over Wi-Fi"; }
+function isProblem(e){ return e.lockState === "Locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge" || e.functionality === "Unable to activate" || e.functionality === "Dead" || e.functionality === "No internet over Wi-Fi"; }
 function funcBadgeClass(e){
   if(e.functionality === "Dead" || e.functionality === "Unable to activate") return " bad";
   if(e.functionality === "No internet over Wi-Fi") return " warn";
@@ -694,7 +712,7 @@ function renderList(){
   box.innerHTML = list.map(function(e){
     var m = durationMin(e);
     var missing = e.missingNone ? "None" : dash(e.missingParts);
-    var lockBad = e.lockState === "Locked" || e.lockState === "Tracked";
+    var lockBad = e.lockState === "Locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge";
     var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
     return '<div class="entry" data-id="'+esc(e.id)+'">' +
       '<div class="title">'+esc(name)+'</div>' +
@@ -820,7 +838,7 @@ var FUNC_ALIASES = {"fully working":"Fully functional","working":"Fully function
   "not working":"Dead",
   "unable to use wifi":"No internet over Wi-Fi","unable to through wifi":"No internet over Wi-Fi","no internet via wi-fi":"No internet over Wi-Fi",
   "unable to use wi-fi":"No internet over Wi-Fi","unable to through wi-fi":"No internet over Wi-Fi","no internet over wifi":"No internet over Wi-Fi","no internet via wifi":"No internet over Wi-Fi"};
-var LOCK_ALIASES = {"locked (frp/account)":"Locked","frp":"Locked","bound":"Locked","not locked":"Unlocked","unbound":"Unlocked"};
+var LOCK_ALIASES = {"locked (frp/account)":"Locked","frp":"Locked","bound":"Locked","not locked":"Unlocked","unbound":"Unlocked","can't charge":"Unable to charge","cannot charge":"Unable to charge","cant charge":"Unable to charge","not charging":"Unable to charge"};
 var FINAL_ALIASES = {"openbox":"Open Box","open-box":"Open Box","likenew":"Like New","as-is":"As Is","asis":"As Is"};
 function csvToObjects(text){
   var rows = parseCSV(text);
