@@ -158,6 +158,7 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
           <option value="Locked">Locked: can't be used (bound to an owner account, FRP, PIN, etc.)</option>
           <option value="Tracked">Tracked: can be paired and used, but the owner can still see where it is (e.g. AirPods in Find My, DJI drones)</option>
           <option value="Unlocked">Unlocked: not bound to any owner</option>
+          <option value="Unable to activate">Unable to activate: setup or activation can't be completed (e.g. activation server, carrier, or registration error)</option>
         </select>
       </div>
       <div class="field">
@@ -202,7 +203,7 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
       <div class="stat"><div class="n" id="stTotal">0</div><div class="l">Total devices</div></div>
       <div class="stat"><div class="n" id="stToday">0</div><div class="l">Today</div></div>
       <div class="stat"><div class="n" id="stAvg">--</div><div class="l">Avg test minutes</div></div>
-      <div class="stat"><div class="n" id="stBad">--</div><div class="l">Locked, tracked or dead</div></div>
+      <div class="stat"><div class="n" id="stBad">--</div><div class="l">Locked, tracked, unable to activate or dead</div></div>
     </div>
     <div class="cols">
       <div><h3>By final grade</h3><table class="stats" id="stGrades"><tbody></tbody></table></div>
@@ -241,6 +242,7 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
         <option value="Locked">Locked</option>
         <option value="Tracked">Tracked</option>
         <option value="Unlocked">Unlocked</option>
+        <option value="Unable to activate">Unable to activate</option>
         <option value="__blank">Not set</option>
       </select>
     </div>
@@ -272,7 +274,7 @@ var DRAFT_KEY = "amDeviceTestLog.draft.v1";
 var GRADES = ["New","Open Box","Like New","Used","As Is"];
 var APPEAR = ["New","Like New","Scratch","Broken"];
 var FUNCS = ["Fully functional","Partially functional","Dead"];
-var LOCKS = ["Locked","Tracked","Unlocked"];
+var LOCKS = ["Locked","Tracked","Unlocked","Unable to activate"];
 var FIELDS = ["company","productName","model","serial","appearance","functionality","lockState","missingParts","finalGrade","startTime","finishTime","notes"];
 var $ = function(id){ return document.getElementById(id); };
 var entries = [];
@@ -623,7 +625,7 @@ function deleteEntry(id){
 function cssEsc(s){ return String(s).replace(/["\\]/g, "\\$&"); }
 
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-function isProblem(e){ return e.lockState === "Locked" || e.lockState === "Tracked" || e.functionality === "Dead"; }
+function isProblem(e){ return e.lockState === "Locked" || e.lockState === "Tracked" || e.lockState === "Unable to activate" || e.functionality === "Dead"; }
 function dash(v){ return v ? v : "\u2014"; }
 
 function renderList(){
@@ -646,7 +648,7 @@ function renderList(){
   box.innerHTML = list.map(function(e){
     var m = durationMin(e);
     var missing = e.missingNone ? "None" : dash(e.missingParts);
-    var lockBad = e.lockState === "Locked" || e.lockState === "Tracked";
+    var lockBad = e.lockState === "Locked" || e.lockState === "Tracked" || e.lockState === "Unable to activate";
     var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
     return '<div class="entry" data-id="'+esc(e.id)+'">' +
       '<div class="title">'+esc(name)+'</div>' +
