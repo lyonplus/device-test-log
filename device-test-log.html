@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Device Test Log</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --text:#1b1f23; --muted:#5d6770; --border:#d6dce2;
+  --primary:#1f6feb; --primary-text:#ffffff; --danger:#c62828; --ok:#1b7f3b;
+  --input-bg:#ffffff; --chip:#eef2f6; --error-bg:#fdecea; --ok-bg:#e7f5ec; --warn-bg:#fff4d6; --warn:#7a4b00; --warn-border:#e0b050;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121518; --card:#1c2126; --text:#e8eaed; --muted:#a0aab4; --border:#343c44;
+    --primary:#4c8dff; --primary-text:#0b1220; --danger:#ff6b6b; --ok:#5cc97a;
+    --input-bg:#14181c; --chip:#262d34; --error-bg:#3a1d1d; --ok-bg:#17301f; --warn-bg:#3a2e12; --warn:#ffd27a; --warn-border:#8a6a20;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.45}
+main{max-width:760px;margin:0 auto;padding:12px 12px 40px}
+h1{font-size:1.45rem;margin:6px 0 4px}
+h2{font-size:1.15rem;margin:0 0 10px}
+.note{font-size:.9rem;color:var(--muted);margin:0 0 12px}
+.warn{display:none;background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-border);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-weight:600}
+.warn.show{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:0 0 4px}
+.hint{font-weight:400;color:var(--muted);font-size:.85rem}
+.field{margin-bottom:12px}
+input[type=text],input[type=search],input[type=datetime-local],select,textarea{
+  width:100%;min-height:48px;padding:10px 12px;font-size:16px;border:1px solid var(--border);
+  border-radius:10px;background:var(--input-bg);color:var(--text);font-family:inherit}
+textarea{min-height:72px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--primary);border-color:var(--primary)}
+.row{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:560px){.row.two{grid-template-columns:1fr 1fr}}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+.check input{width:26px;height:26px;margin:0;accent-color:var(--primary)}
+.inline{display:flex;gap:8px;align-items:stretch}
+.inline input{flex:1;min-width:0}
+button,.filebtn{font-family:inherit;font-size:1rem;font-weight:600;min-height:48px;padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:var(--chip);color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button.primary{background:var(--primary);color:var(--primary-text);border-color:var(--primary)}
+button.now{flex:0 0 auto;min-width:118px;background:var(--primary);color:var(--primary-text);border-color:var(--primary);font-size:1.05rem}
+button.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+button.dangerfill{background:var(--danger);color:#fff;border-color:var(--danger)}
+button.small{min-height:42px;padding:8px 14px;font-size:.95rem}
+button:active{transform:scale(.98)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.actions button{flex:1 1 auto}
+.duration{margin:4px 0 12px;font-weight:600}
+.msg{display:none;padding:10px 12px;border-radius:10px;margin:0 0 12px;font-weight:600}
+.msg.show{display:block}
+.msg.err{background:var(--error-bg);color:var(--danger)}
+.msg.ok{background:var(--ok-bg);color:var(--ok)}
+.editbanner{display:none;padding:10px 12px;border-radius:10px;background:var(--chip);margin-bottom:12px;font-weight:600}
+.editbanner.show{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.confirmbox{display:none;border:2px solid var(--danger);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:var(--error-bg)}
+.confirmbox.show{display:block}
+.confirmbox p{margin:0 0 8px;font-weight:600;white-space:pre-line}
+.confirmbox .actions{margin:0}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+@media (min-width:560px){.statgrid{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--chip);border-radius:10px;padding:8px 10px}
+.stat .n{font-size:1.35rem;font-weight:700}
+.stat .l{font-size:.85rem;color:var(--muted)}
+table.stats{width:100%;border-collapse:collapse;font-size:.95rem;margin-top:4px}
+table.stats td{padding:4px 6px;border-bottom:1px solid var(--border)}
+table.stats td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:560px){.cols{grid-template-columns:1fr 1fr 1fr}}
+.cols h3{font-size:1rem;margin:0 0 4px}
+.entry{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.entry .title{font-weight:700;font-size:1.05rem}
+.entry .meta{color:var(--muted);font-size:.9rem}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.badge{background:var(--chip);border-radius:999px;padding:2px 10px;font-size:.88rem}
+.badge.bad{color:var(--danger);font-weight:600}
+.entry .btns{display:flex;gap:8px;margin-top:6px}
+.entry .delconfirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-weight:600}
+.empty{color:var(--muted);padding:8px 0}
+.io{display:flex;flex-wrap:wrap;gap:8px}
+.io button,.io .filebtn{flex:1 1 140px}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+#copyBox{display:none;margin-top:12px}
+#copyBox.show{display:block}
+#copyText{min-height:160px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;white-space:pre}
+footer{font-size:.85rem;color:var(--muted);text-align:center;margin-top:8px}
+noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>Device Test Log</h1>
+  <noscript><div>JavaScript is turned off here, so saving will not work. Please open this file in Chrome or Safari.</div></noscript>
+  <div class="warn" id="storageWarn" role="alert">Storage is blocked here. Entries won't be saved after you close this page. Open the file in Chrome or Safari, or export CSV before leaving.</div>
+  <p class="note">Your entries are saved in this browser's local database (IndexedDB), only on this device. If you clear browser data or change phone, it can be lost. Please export a backup regularly.</p>
+
+  <section class="card" id="formCard">
+    <h2 id="formTitle">New entry</h2>
+    <div class="editbanner" id="editBanner"><span>Editing a saved entry</span><button type="button" class="small" id="cancelEdit">Cancel edit</button></div>
+    <div class="confirmbox" id="confirmBox" role="alertdialog"><p id="confirmText"></p><div class="actions"><button type="button" id="confirmYes">Yes</button><button type="button" id="confirmNo">Cancel</button></div></div>
+    <div class="msg" id="formMsg" role="alert"></div>
+    <form id="entryForm" novalidate autocomplete="off">
+      <div class="actions" style="margin:0 0 12px"><button type="button" id="dupLast">Duplicate last</button></div>
+
+      <div class="row two">
+        <div class="field">
+          <label for="company">Company <span class="hint">(brand)</span></label>
+          <input type="text" id="company" list="brandList" placeholder="e.g. Samsung">
+          <datalist id="brandList"></datalist>
+        </div>
+        <div class="field">
+          <label for="productName">Product name</label>
+          <input type="text" id="productName" placeholder="e.g. Galaxy Watch 6">
+        </div>
+      </div>
+      <div class="row two">
+        <div class="field">
+          <label for="model">Model</label>
+          <input type="text" id="model" placeholder="e.g. SM-R930">
+        </div>
+        <div class="field">
+          <label for="serial">Serial number</label>
+          <input type="text" id="serial" autocapitalize="characters">
+        </div>
+      </div>
+      <div class="row two">
+        <div class="field">
+          <label for="appearance">Appearance grade</label>
+          <select id="appearance">
+            <option value="">-- choose --</option>
+            <option>New</option>
+            <option>Like New</option>
+            <option>Scratch</option>
+            <option>Broken</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="functionality">Functionality grade</label>
+          <select id="functionality">
+            <option value="">-- choose --</option>
+            <option>Fully functional</option>
+            <option>Partially functional</option>
+            <option>Locked</option>
+            <option>Tracked</option>
+            <option>Dead</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="missingParts">Missing parts</label>
+        <input type="text" id="missingParts" placeholder="e.g. charger, left earbud">
+        <label class="check"><input type="checkbox" id="missingNone"> None (no missing parts)</label>
+      </div>
+      <div class="field">
+        <label for="finalGrade">Final grade</label>
+        <select id="finalGrade">
+          <option value="">-- choose --</option>
+          <option>New</option>
+          <option>Open Box</option>
+          <option>Like New</option>
+          <option>Used</option>
+          <option>As Is</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="startTime">Test start time</label>
+        <div class="inline"><input type="datetime-local" id="startTime"><button type="button" class="now" id="startNow">Start now</button></div>
+      </div>
+      <div class="field">
+        <label for="finishTime">Test finish time</label>
+        <div class="inline"><input type="datetime-local" id="finishTime"><button type="button" class="now" id="finishNow">Finish now</button></div>
+      </div>
+      <p class="duration" id="durationText">Duration: --</p>
+      <div class="field">
+        <label for="notes">Notes / issues <span class="hint">(optional)</span></label>
+        <textarea id="notes"></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="saveBtn">Save entry</button>
+        <button type="button" id="clearForm">Clear form</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Stats</h2>
+    <div class="statgrid">
+      <div class="stat"><div class="n" id="stTotal">0</div><div class="l">Total devices</div></div>
+      <div class="stat"><div class="n" id="stToday">0</div><div class="l">Today</div></div>
+      <div class="stat"><div class="n" id="stAvg">--</div><div class="l">Avg test minutes</div></div>
+      <div class="stat"><div class="n" id="stBad">--</div><div class="l">Locked, tracked or dead</div></div>
+    </div>
+    <div class="cols">
+      <div><h3>By final grade</h3><table class="stats" id="stGrades"><tbody></tbody></table></div>
+      <div><h3>By functionality</h3><table class="stats" id="stFuncs"><tbody></tbody></table></div>
+      <div><h3>By brand</h3><table class="stats" id="stBrands"><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Entries <span class="hint" id="listCount"></span></h2>
+    <div class="field"><input type="search" id="search" placeholder="Search brand, product, model, serial, grade, notes..."></div>
+    <div class="row two">
+      <div class="field"><label for="filterGrade" class="hint">Filter by final grade</label>
+        <select id="filterGrade">
+          <option value="">All final grades</option>
+          <option>New</option>
+          <option>Open Box</option>
+          <option>Like New</option>
+          <option>Used</option>
+          <option>As Is</option>
+        </select>
+      </div>
+      <div class="field"><label for="filterFunc" class="hint">Filter by functionality</label>
+        <select id="filterFunc">
+          <option value="">All functionality grades</option>
+          <option>Fully functional</option>
+          <option>Partially functional</option>
+          <option>Locked</option>
+          <option>Tracked</option>
+          <option>Dead</option>
+        </select>
+      </div>
+    </div>
+    <div id="entryList"></div>
+  </section>
+
+  <section class="card">
+    <h2>Backup and transfer</h2>
+    <div class="msg" id="ioMsg"></div>
+    <div class="io">
+      <button type="button" id="exportCsv">Export CSV</button>
+      <button type="button" id="exportJson">Download JSON backup</button>
+      <label class="filebtn">Import CSV / JSON<input type="file" id="importFile" accept=".csv,.json,text/csv,application/json"></label>
+    </div>
+    <div id="copyBox">
+      <p class="note" id="copyNote">The download did not start. Copy the text below and paste it into a file.</p>
+      <textarea id="copyText" readonly></textarea>
+      <div class="actions"><button type="button" id="copyBtn">Copy text</button><button type="button" id="copyClose">Close</button></div>
+    </div>
+    <p class="note" style="margin-top:10px">Import adds new entries and updates entries with the same ID. Entries already on this device are not deleted.</p>
+  </section>
+  <footer>Device Test Log, for personal use at work.</footer>
+</main>
+<script>
+(function(){
+"use strict";
+var KEY = "amDeviceTestLog.entries.v1";
+var DRAFT_KEY = "amDeviceTestLog.draft.v1";
+var GRADES = ["New","Open Box","Like New","Used","As Is"];
+var APPEAR = ["New","Like New","Scratch","Broken"];
+var FUNCS = ["Fully functional","Partially functional","Locked","Tracked","Dead"];
+var PROBLEM = ["Locked","Tracked","Dead"];
+var FIELDS = ["company","productName","model","serial","appearance","functionality","missingParts","finalGrade","startTime","finishTime","notes"];
+var $ = function(id){ return document.getElementById(id); };
+var entries = [];
+var editingId = null;
+
+/* ---------- storage: localStorage if allowed, otherwise memory ---------- */
+var memStore = {};
+var storageBlocked = false;
+function lsGet(k){
+  try { var v = window.localStorage.getItem(k); return v; }
+  catch(e){ storageBlocked = true; return Object.prototype.hasOwnProperty.call(memStore,k) ? memStore[k] : null; }
+}
+function lsSet(k,v){
+  memStore[k] = v;
+  try { window.localStorage.setItem(k, v); }
+  catch(e){ storageBlocked = true; } /* draft only; entries use IndexedDB */
+}
+function lsRemove(k){
+  delete memStore[k];
+  try { window.localStorage.removeItem(k); } catch(e){ storageBlocked = true; }
+}
+function showStorageWarn(){
+  try { var w = $("storageWarn"); if(w) w.className = "warn show"; } catch(e){}
+}
+(function probeStorage(){
+  try {
+    var ls = window.localStorage;
+    ls.setItem("amDeviceTestLog.probe", "1");
+    ls.removeItem("amDeviceTestLog.probe");
+  } catch(e){ storageBlocked = true; }
+})();
+
+function uid(){
+  try { if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID(); } catch(e){}
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,10);
+}
+function pad(n){ return (n<10?"0":"") + n; }
+function nowLocal(){ var d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes()); }
+function todayStr(){ return nowLocal().slice(0,10); }
+function parseDT(s){ if(!s) return null; var t = new Date(s).getTime(); return isNaN(t) ? null : t; }
+function durationMin(e){
+  var a = parseDT(e.startTime), b = parseDT(e.finishTime);
+  if(a===null || b===null) return null;
+  return Math.round((b-a)/60000*10)/10;
+}
+function fmtDur(m){ if(m===null) return "--"; return (Math.round(m*10)/10) + " min"; }
+function fmtDT(s){ if(!s) return "--"; var d=new Date(s); if(isNaN(d)) return s;
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes()); }
+
+function load(){
+  try {
+    var raw = lsGet(KEY);
+    if(raw){ var arr = JSON.parse(raw); if(Array.isArray(arr)) return arr.map(normalize).filter(Boolean); }
+  } catch(e){ /* ignore bad data */ }
+  return [];
+}
+/* ---------- IndexedDB: one object store "entries", keyed by id ---------- */
+var DB_NAME = "amDeviceTestLog";
+var STORE = "entries";
+var db = null;
+var dbBlocked = false;   /* true when IndexedDB cannot be used: entries live in memory only */
+var writeChain = Promise.resolve();
+
+function openDB(){
+  return new Promise(function(resolve){
+    var idb, req, done = false;
+    function finish(d){ if(!done){ done = true; resolve(d); } }
+    try { idb = window.indexedDB; } catch(e){ finish(null); return; }
+    if(!idb){ finish(null); return; }
+    try { req = idb.open(DB_NAME, 1); } catch(e){ finish(null); return; }
+    req.onupgradeneeded = function(){
+      try { var d = req.result; if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: "id" }); } catch(e){}
+    };
+    req.onsuccess = function(){
+      var d = req.result;
+      if(done){ try { d.close(); } catch(e){} return; }
+      try { d.onversionchange = function(){ try { d.close(); } catch(e){} db = null; }; } catch(e){}
+      finish(d);
+    };
+    req.onerror = function(){ finish(null); };
+    req.onblocked = function(){ finish(null); };
+    setTimeout(function(){ finish(null); }, 4000); /* never hang on startup */
+  });
+}
+function dbGetAll(){
+  return new Promise(function(resolve, reject){
+    try {
+      var tx = db.transaction(STORE, "readonly");
+      var rq = tx.objectStore(STORE).getAll();
+      rq.onsuccess = function(){ resolve(rq.result || []); };
+      rq.onerror = function(){ reject(rq.error); };
+    } catch(e){ reject(e); }
+  });
+}
+/* write the full current list in one transaction: put every entry, remove deleted ones */
+function dbWriteAll(list){
+  return new Promise(function(resolve, reject){
+    try {
+      var tx = db.transaction(STORE, "readwrite");
+      var st = tx.objectStore(STORE);
+      var keep = {};
+      list.forEach(function(e){ keep[e.id] = 1; st.put(JSON.parse(JSON.stringify(e))); });
+      var keys = st.getAllKeys();
+      keys.onsuccess = function(){
+        try { (keys.result || []).forEach(function(k){ if(!keep[k]) st.delete(k); }); } catch(e){}
+      };
+      tx.oncomplete = function(){ resolve(); };
+      tx.onerror = function(){ reject(tx.error); };
+      tx.onabort = function(){ reject(tx.error || new Error("aborted")); };
+    } catch(e){ reject(e); }
+  });
+}
+function save(){
+  if(!db || dbBlocked) return;
+  var snapshot = entries.slice();
+  writeChain = writeChain.then(function(){ return dbWriteAll(snapshot); }).catch(function(){
+    dbBlocked = true; showStorageWarn();
+  });
+}
+/* move entries saved by the old version (localStorage) into IndexedDB, once */
+function migrateOld(){
+  var old = load();
+  if(!old.length) return Promise.resolve(0);
+  var ids = {};
+  entries.forEach(function(e){ ids[e.id] = 1; });
+  var moved = 0;
+  old.forEach(function(e){ if(!ids[e.id]){ entries.push(e); ids[e.id] = 1; moved++; } });
+  return dbWriteAll(entries).then(function(){ lsRemove(KEY); return moved; }).catch(function(){ return 0; });
+}
+function initDB(){
+  return openDB().then(function(d){
+    if(!d){ dbBlocked = true; entries = load(); return; } /* memory only; show old localStorage entries if any */
+    db = d;
+    return dbGetAll().then(function(rows){
+      entries = (rows || []).map(normalize).filter(Boolean);
+      return migrateOld();
+    }).catch(function(){ dbBlocked = true; db = null; entries = load(); });
+  });
+}
+function normalize(o){
+  if(!o || typeof o !== "object") return null;
+  var e = { id: String(o.id || uid()), createdAt: o.createdAt || new Date().toISOString(), updatedAt: o.updatedAt || o.createdAt || new Date().toISOString() };
+  FIELDS.forEach(function(f){ e[f] = o[f]==null ? "" : String(o[f]).trim(); });
+  e.missingNone = o.missingNone === true || o.missingNone === "true" || o.missingNone === "yes" || o.missingNone === "1";
+  if(e.missingNone) e.missingParts = "";
+  e.startTime = fixDT(e.startTime); e.finishTime = fixDT(e.finishTime);
+  return e;
+}
+/* accept "YYYY-MM-DD HH:MM", "YYYY-MM-DDTHH:MM:SS", ISO with seconds */
+function fixDT(s){
+  if(!s) return "";
+  s = String(s).trim().replace(" ", "T");
+  var m = s.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+  return m ? m[1] + "T" + m[2] : s;
+}
+
+/* ---------- form / draft ---------- */
+function readForm(){
+  var d = {};
+  FIELDS.forEach(function(f){ d[f] = $(f).value; });
+  d.missingNone = $("missingNone").checked;
+  d.editingId = editingId;
+  return d;
+}
+function setSelect(id, v){
+  var s = $(id); v = v || "";
+  /* keep values from older versions visible instead of silently dropping them */
+  if(v && !Array.prototype.some.call(s.options, function(o){ return o.value === v; })){
+    var op = document.createElement("option"); op.value = v; op.textContent = v + " (old value)"; s.appendChild(op);
+  }
+  s.value = v;
+}
+function writeForm(d){
+  d = d || {};
+  FIELDS.forEach(function(f){
+    if(f==="appearance" || f==="functionality" || f==="finalGrade") setSelect(f, d[f]);
+    else $(f).value = d[f] || "";
+  });
+  $("missingNone").checked = !!d.missingNone;
+  syncMissing();
+  editingId = d.editingId || null;
+  updateEditUI();
+  updateDuration();
+}
+function saveDraft(){ try { lsSet(DRAFT_KEY, JSON.stringify(readForm())); } catch(e){} }
+function loadDraft(){ try { var r = lsGet(DRAFT_KEY); return r ? JSON.parse(r) : null; } catch(e){ return null; } }
+function clearDraft(){ lsRemove(DRAFT_KEY); }
+
+function syncMissing(){
+  var none = $("missingNone").checked;
+  $("missingParts").disabled = none;
+  if(none) $("missingParts").value = "";
+}
+function updateDuration(){
+  var m = durationMin({startTime:$("startTime").value, finishTime:$("finishTime").value});
+  var txt = "Duration: " + fmtDur(m);
+  if(m!==null && m < 0) txt += " (finish is before start)";
+  $("durationText").textContent = txt;
+}
+function showMsg(id, text, kind){
+  var el = $(id); el.textContent = text; el.className = "msg show " + (kind||"ok");
+  if(kind!=="err") setTimeout(function(){ if(el.textContent===text) el.className="msg"; }, 5000);
+}
+function updateEditUI(){
+  $("editBanner").className = "editbanner" + (editingId ? " show" : "");
+  $("formTitle").textContent = editingId ? "Edit entry" : "New entry";
+  $("saveBtn").textContent = editingId ? "Save changes" : "Save entry";
+}
+
+/* ---------- in-page confirm (browser confirm() is blocked in some previews) ---------- */
+var confirmCb = null;
+function askConfirm(text, yesLabel, cb){
+  confirmCb = cb;
+  $("confirmText").textContent = text;
+  $("confirmYes").textContent = yesLabel || "Yes";
+  $("confirmBox").className = "confirmbox show";
+  try { $("confirmBox").scrollIntoView({block:"nearest"}); } catch(e){}
+}
+function closeConfirm(){ confirmCb = null; $("confirmBox").className = "confirmbox"; }
+
+/* sorting: newest first by createdAt, tie by finish time */
+function sorted(){
+  return entries.slice().sort(function(a,b){
+    var x = String(b.createdAt||"").localeCompare(String(a.createdAt||""));
+    if(x) return x;
+    return String(b.finishTime||b.startTime||"").localeCompare(String(a.finishTime||a.startTime||""));
+  });
+}
+
+function validate(d){
+  var errs = [];
+  if(!d.productName.trim() && !d.model.trim()) errs.push("Enter a product name or a model.");
+  if(d.startTime && d.finishTime){
+    var a = parseDT(d.startTime), b = parseDT(d.finishTime);
+    if(a!==null && b!==null && b < a) errs.push("Finish time cannot be before start time.");
+  }
+  return errs;
+}
+
+var lastSaveAt = 0;
+function onSave(ev){
+  if(ev && ev.preventDefault) ev.preventDefault();
+  if(lastSaveAt) return; /* a click on Save entry can also fire submit: handle it once */
+  lastSaveAt = 1; setTimeout(function(){ lastSaveAt = 0; }, 0);
+  try {
+    var d = readForm();
+    /* new entry: finish time = moment of Save entry, unless already filled in */
+    var autoFinish = false;
+    if(!editingId && !d.finishTime){ d.finishTime = nowLocal(); $("finishTime").value = d.finishTime; updateDuration(); autoFinish = true; }
+    var errs = validate(d);
+    if(errs.length){
+      if(autoFinish){ $("finishTime").value = ""; updateDuration(); saveDraft(); } /* undo auto finish if not saved */
+      showMsg("formMsg", errs.join(" "), "err"); return;
+    }
+    var now = new Date().toISOString();
+    var wasEdit = false;
+    if(editingId){
+      var i = entries.findIndex(function(e){ return e.id === editingId; });
+      if(i>=0){
+        FIELDS.forEach(function(f){ entries[i][f] = d[f].trim(); });
+        entries[i].missingNone = d.missingNone; if(d.missingNone) entries[i].missingParts="";
+        entries[i].updatedAt = now;
+        wasEdit = true;
+      }
+      editingId = null;
+    }
+    if(!wasEdit){
+      var e = { id: uid(), createdAt: now, updatedAt: now };
+      FIELDS.forEach(function(f){ e[f] = d[f].trim(); });
+      e.missingNone = d.missingNone; if(d.missingNone) e.missingParts="";
+      entries.push(e);
+    }
+    save();
+    beginNewEntry();
+    renderAll();
+    var msg = wasEdit ? "Changes saved." : "Entry saved.";
+    if(dbBlocked) msg += " (Only until this page is closed: storage is blocked here.)";
+    showMsg("formMsg", msg, "ok");
+  } catch(err){
+    showMsg("formMsg", "Could not save: " + (err && err.message ? err.message : err), "err");
+  }
+}
+/* a new entry begins: start time = now (saved in the draft so a reload keeps it) */
+function beginNewEntry(){
+  editingId = null;
+  writeForm({});
+  $("startTime").value = nowLocal();
+  updateDuration();
+  saveDraft();
+}
+function resetForm(){ beginNewEntry(); $("formMsg").className="msg"; closeConfirm(); }
+
+function duplicateLast(){
+  if(!entries.length){ showMsg("formMsg", "No saved entries to duplicate yet.", "err"); return; }
+  var last = sorted()[0];
+  var d = readForm();
+  var hasData = FIELDS.some(function(f){ return f!=="startTime" && d[f] && String(d[f]).trim(); }); /* start time is filled in automatically */
+  var doCopy = function(){
+    writeForm({ company:last.company, productName:last.productName, model:last.model,
+      appearance:last.appearance, functionality:last.functionality, finalGrade:last.finalGrade,
+      missingParts:last.missingParts, missingNone:last.missingNone, startTime:nowLocal(), editingId:null });
+    saveDraft();
+    showMsg("formMsg", "Copied brand, product, model, grades and missing parts. Add the serial number. Times are filled in automatically.", "ok");
+    try { $("serial").focus(); } catch(e){}
+  };
+  if(hasData) askConfirm("Replace what is in the form with a copy of the last entry?", "Replace", doCopy);
+  else doCopy();
+}
+
+function editEntry(id){
+  var e = entries.find(function(x){ return x.id===id; }); if(!e) return;
+  var d = {}; FIELDS.forEach(function(f){ d[f]=e[f]; }); d.missingNone = e.missingNone; d.editingId = id;
+  writeForm(d); saveDraft();
+  $("formMsg").className="msg";
+  try { $("formCard").scrollIntoView({behavior:"smooth", block:"start"}); } catch(err){ $("formCard").scrollIntoView(); }
+}
+var pendingDelete = null;
+function deleteEntry(id){
+  pendingDelete = id;
+  renderList();
+  var box = $("entryList").querySelector('[data-confirmdel="'+cssEsc(id)+'"]');
+  if(box){ try { box.scrollIntoView({block:"nearest"}); } catch(e){} }
+}
+function cssEsc(s){ return String(s).replace(/["\\]/g, "\\$&"); }
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function isProblem(e){ return PROBLEM.indexOf(e.functionality) >= 0; }
+
+function renderList(){
+  var q = $("search").value.trim().toLowerCase();
+  var fg = $("filterGrade").value, ff = $("filterFunc").value;
+  var all = sorted();
+  var list = all.filter(function(e){
+    if(fg && e.finalGrade !== fg) return false;
+    if(ff && e.functionality !== ff) return false;
+    if(!q) return true;
+    var hay = FIELDS.map(function(f){ return e[f]; }).concat(e.missingNone ? ["none"] : []).join(" ").toLowerCase();
+    return q.split(/\s+/).every(function(w){ return hay.indexOf(w) >= 0; });
+  });
+  $("listCount").textContent = list.length === all.length ? "(" + all.length + ")" : "(" + list.length + " of " + all.length + ")";
+  var box = $("entryList");
+  if(!all.length){ box.innerHTML = '<p class="empty">No entries yet. Fill in the form above and tap Save entry.</p>'; return; }
+  if(!list.length){ box.innerHTML = '<p class="empty">No entries match.</p>'; return; }
+  box.innerHTML = list.map(function(e){
+    var m = durationMin(e);
+    var missing = e.missingNone ? "None" : (e.missingParts || "--");
+    var bad = isProblem(e);
+    var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
+    return '<div class="entry" data-id="'+esc(e.id)+'">' +
+      '<div class="title">'+esc(name)+'</div>' +
+      '<div class="meta">Model: '+esc(e.model||"--")+' &middot; S/N: '+esc(e.serial||"--")+'</div>' +
+      '<div class="badges">' +
+        '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
+        '<span class="badge">Look: '+esc(e.appearance||"--")+'</span>' +
+        '<span class="badge'+(bad?" bad":"")+'">Works: '+esc(e.functionality||"--")+'</span>' +
+      '</div>' +
+      '<div class="meta">Missing parts: '+esc(missing)+'</div>' +
+      '<div class="meta">'+esc(fmtDT(e.startTime))+' to '+esc(e.finishTime ? fmtDT(e.finishTime).slice(-5) : "--")+' &middot; '+esc(fmtDur(m))+'</div>' +
+      (e.notes ? '<div class="meta">Notes: '+esc(e.notes)+'</div>' : '') +
+      (pendingDelete === e.id
+        ? '<div class="delconfirm" data-confirmdel="'+esc(e.id)+'"><span>Delete this entry?</span><button type="button" class="small dangerfill" data-delyes="'+esc(e.id)+'">Delete</button><button type="button" class="small" data-delno="1">Cancel</button></div>'
+        : '<div class="btns"><button type="button" class="small" data-edit="'+esc(e.id)+'">Edit</button><button type="button" class="small danger" data-del="'+esc(e.id)+'">Delete</button></div>') +
+    '</div>';
+  }).join("");
+}
+
+function renderBrands(){
+  var seen = {}, brands = [];
+  entries.forEach(function(e){ var b=(e.company||"").trim(); if(b && !seen[b.toLowerCase()]){ seen[b.toLowerCase()]=1; brands.push(b); } });
+  brands.sort(function(a,b){ return a.localeCompare(b); });
+  $("brandList").innerHTML = brands.map(function(b){ return '<option value="'+esc(b)+'">'; }).join("");
+}
+
+function countTable(list, getter){
+  var c = {}; list.forEach(function(x){ c[x]=0; }); var other = {};
+  entries.forEach(function(e){ var v = getter(e); if(v && Object.prototype.hasOwnProperty.call(c, v)) c[v]++; else { var k = v ? v + " (other)" : "(not set)"; other[k]=(other[k]||0)+1; } });
+  var rows = list.map(function(x){ return "<tr><td>"+esc(x)+"</td><td>"+c[x]+"</td></tr>"; });
+  Object.keys(other).forEach(function(k){ rows.push("<tr><td>"+esc(k)+"</td><td>"+other[k]+"</td></tr>"); });
+  return rows.join("");
+}
+function renderStats(){
+  var n = entries.length;
+  $("stTotal").textContent = n;
+  var t = todayStr();
+  $("stToday").textContent = entries.filter(function(e){
+    var d = (e.finishTime || e.startTime || "").slice(0,10);
+    if(!d && e.createdAt){ var c = new Date(e.createdAt); if(!isNaN(c)) d = c.getFullYear()+"-"+pad(c.getMonth()+1)+"-"+pad(c.getDate()); }
+    return d === t;
+  }).length;
+  var durs = entries.map(durationMin).filter(function(m){ return m!==null && m>=0; });
+  $("stAvg").textContent = durs.length ? (Math.round(durs.reduce(function(a,b){return a+b;},0)/durs.length*10)/10) : "--";
+  var bad = entries.filter(isProblem).length;
+  $("stBad").textContent = n ? (Math.round(bad/n*1000)/10 + "%") : "--";
+
+  $("stGrades").querySelector("tbody").innerHTML = countTable(GRADES, function(e){ return e.finalGrade; });
+  $("stFuncs").querySelector("tbody").innerHTML = countTable(FUNCS, function(e){ return e.functionality; });
+
+  var b = {};
+  entries.forEach(function(e){ var k=(e.company||"").trim() || "(no brand)"; b[k]=(b[k]||0)+1; });
+  var bl = Object.keys(b).sort(function(x,y){ return b[y]-b[x] || x.localeCompare(y); });
+  $("stBrands").querySelector("tbody").innerHTML = bl.length ? bl.map(function(k){ return "<tr><td>"+esc(k)+"</td><td>"+b[k]+"</td></tr>"; }).join("") : '<tr><td class="empty">No data yet</td><td></td></tr>';
+}
+function renderAll(){ renderList(); renderStats(); renderBrands(); }
+
+/* ---------- CSV / JSON ---------- */
+var CSV_COLS = [
+  ["ID","id"],["Company","company"],["Product name","productName"],["Model","model"],["Serial number","serial"],
+  ["Appearance grade","appearance"],["Functionality grade","functionality"],["Missing parts","missingParts"],["No missing parts","missingNone"],
+  ["Final grade","finalGrade"],["Test start time","startTime"],["Test finish time","finishTime"],["Duration (minutes)","__dur"],
+  ["Notes / issues","notes"],["Created at","createdAt"],["Updated at","updatedAt"]
+];
+function csvCell(v){
+  v = v==null ? "" : String(v);
+  if(/^[=+\-@\t\r]/.test(v)) v = "'" + v; /* avoid spreadsheet formulas */
+  return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v;
+}
+function toCSV(){
+  var lines = [CSV_COLS.map(function(c){ return csvCell(c[0]); }).join(",")];
+  sorted().forEach(function(e){
+    lines.push(CSV_COLS.map(function(c){
+      if(c[1]==="__dur"){ var m = durationMin(e); return m===null?"":String(m); }
+      if(c[1]==="missingNone") return e.missingNone ? "yes" : "no";
+      var v = e[c[1]];
+      if(c[1]==="startTime"||c[1]==="finishTime") v = v ? v.replace("T"," ") : "";
+      return csvCell(v);
+    }).join(","));
+  });
+  return "\uFEFF" + lines.join("\r\n") + "\r\n";
+}
+function parseCSV(text){
+  if(text.charCodeAt(0)===0xFEFF) text = text.slice(1);
+  var rows=[], row=[], cur="", q=false;
+  for(var i=0;i<text.length;i++){
+    var ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=ch; }
+    else if(ch==='"') q=true;
+    else if(ch===","){ row.push(cur); cur=""; }
+    else if(ch==="\n"||ch==="\r"){ if(ch==="\r"&&text[i+1]==="\n") i++; row.push(cur); rows.push(row); row=[]; cur=""; }
+    else cur+=ch;
+  }
+  if(cur!=="" || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(function(r){ return r.some(function(c){ return c.trim()!==""; }); });
+}
+var HEADER_MAP = {
+  "id":"id","company":"company","brand":"company","product name":"productName","product":"productName","model":"model",
+  "serial number":"serial","serial":"serial",
+  "appearance grade":"appearance","appearance":"appearance","appearance grading":"appearance",
+  "functionality grade":"functionality","functionality":"functionality","functionality grading":"functionality",
+  "missing parts":"missingParts",
+  "no missing parts":"missingNone","missingnone":"missingNone","final grade":"finalGrade","final grading":"finalGrade",
+  "test start time":"startTime","start time":"startTime","starttime":"startTime",
+  "test finish time":"finishTime","finish time":"finishTime","finishtime":"finishTime",
+  "notes / issues":"notes","notes":"notes","created at":"createdAt","createdat":"createdAt","updated at":"updatedAt","updatedat":"updatedAt",
+  "productname":"productName","finalgrade":"finalGrade"
+};
+/* map grade spellings (any case, old list names) to the current lists */
+function canon(v, list, aliases){
+  if(!v) return "";
+  var k = String(v).trim().toLowerCase();
+  for(var i=0;i<list.length;i++){ if(list[i].toLowerCase()===k) return list[i]; }
+  if(aliases && Object.prototype.hasOwnProperty.call(aliases, k)) return aliases[k];
+  return String(v).trim();
+}
+var APPEAR_ALIASES = {"scratched":"Scratch","scratches":"Scratch","broken ":"Broken","damaged":"Broken"};
+var FUNC_ALIASES = {"fully working":"Fully functional","working":"Fully functional","functional":"Fully functional",
+  "partially working":"Partially functional","minor issue":"Partially functional","major issue":"Partially functional",
+  "locked (frp/account)":"Locked","frp":"Locked","not working":"Dead"};
+var FINAL_ALIASES = {"openbox":"Open Box","open-box":"Open Box","likenew":"Like New","as-is":"As Is","asis":"As Is"};
+function csvToObjects(text){
+  var rows = parseCSV(text);
+  if(!rows.length) return [];
+  var heads = rows[0].map(function(h){ return HEADER_MAP[h.trim().toLowerCase().replace(/_/g," ")] || null; });
+  if(heads.indexOf("productName")<0 && heads.indexOf("model")<0) throw new Error("CSV header not recognized. Please import a CSV exported from this app.");
+  return rows.slice(1).map(function(r){
+    var o = {};
+    heads.forEach(function(k,i){ if(!k) return; var v = r[i]==null?"":r[i]; if(v.charAt(0)==="'" && /^'[=+\-@\t\r]/.test(v)) v=v.slice(1); o[k]=v; });
+    o.appearance = canon(o.appearance, APPEAR, APPEAR_ALIASES);
+    o.functionality = canon(o.functionality, FUNCS, FUNC_ALIASES);
+    o.finalGrade = canon(o.finalGrade, GRADES, FINAL_ALIASES);
+    return o;
+  });
+}
+function mergeImport(list){
+  var added=0, updated=0, skipped=0;
+  list.forEach(function(o){
+    var e = normalize(o); if(!e){ skipped++; return; }
+    if(!e.productName && !e.model){ skipped++; return; }
+    e.appearance = canon(e.appearance, APPEAR, APPEAR_ALIASES);
+    e.functionality = canon(e.functionality, FUNCS, FUNC_ALIASES);
+    e.finalGrade = canon(e.finalGrade, GRADES, FINAL_ALIASES);
+    var i = o.id ? entries.findIndex(function(x){ return x.id === e.id; }) : -1;
+    if(i>=0){ entries[i]=e; updated++; } else { entries.push(e); added++; }
+  });
+  save(); renderAll();
+  return {added:added, updated:updated, skipped:skipped};
+}
+function showCopyBox(text, note){
+  $("copyText").value = text.replace(/^\uFEFF/, "");
+  $("copyNote").textContent = note;
+  $("copyBox").className = "show";
+  try { $("copyText").focus(); $("copyText").select(); } catch(e){}
+}
+function download(name, text, type){
+  try {
+    if (window.navigator && window.navigator.msSaveOrOpenBlob) { window.navigator.msSaveOrOpenBlob(new Blob([text],{type:type}), name); return true; }
+    var blob = new Blob([text], {type:type});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    if(!("download" in a)) throw new Error("download not supported");
+    a.href = url; a.download = name; a.style.display = "none";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch(e){} }, 1500);
+    return true;
+  } catch(e){ return false; }
+}
+function inSandbox(){
+  try { return window.self !== window.top; } catch(e){ return true; }
+}
+function exportData(kind){
+  if(!entries.length){ showMsg("ioMsg","Nothing to export yet.","err"); return; }
+  var text, name, type;
+  if(kind==="csv"){ text = toCSV(); name = "device-test-log-"+stamp()+".csv"; type = "text/csv;charset=utf-8"; }
+  else { text = JSON.stringify({app:"Device Test Log", version:2, exportedAt:new Date().toISOString(), entries:sorted()}, null, 2); name = "device-test-log-backup-"+stamp()+".json"; type = "application/json"; }
+  var ok = download(name, text, type);
+  if(!ok){
+    showCopyBox(text, "The download is blocked here. Copy the text below and paste it into a file, or open this page in Chrome or Safari and export again.");
+    showMsg("ioMsg","Download blocked. Use the text box below.","err");
+  } else if(inSandbox()){
+    showCopyBox(text, "If no file was downloaded, this preview may block downloads. Copy the text below instead, or open this page in Chrome or Safari.");
+    showMsg("ioMsg","Export started. If no file appears, use the text box below.","ok");
+  } else {
+    showMsg("ioMsg", kind==="csv" ? "CSV exported." : "JSON backup downloaded.", "ok");
+  }
+}
+function stamp(){ var d=new Date(); return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes()); }
+
+/* ---------- events (each wired safely) ---------- */
+function on(id, ev, fn){
+  try { var el = $(id); if(el) el.addEventListener(ev, function(e){ try { fn(e); } catch(err){ try { showMsg("formMsg", "Error: " + err.message, "err"); } catch(x){} } }); } catch(e){}
+}
+on("entryForm", "submit", onSave);
+on("saveBtn", "click", onSave);
+on("entryForm", "keydown", function(ev){
+  if(ev.key === "Enter" && ev.target && ev.target.tagName === "INPUT"){ ev.preventDefault(); onSave(ev); }
+});
+on("entryForm", "input", function(){ syncMissing(); updateDuration(); saveDraft(); });
+on("entryForm", "change", function(){ syncMissing(); updateDuration(); saveDraft(); });
+on("missingNone", "change", syncMissing);
+on("startNow", "click", function(){ $("startTime").value = nowLocal(); updateDuration(); saveDraft(); });
+on("finishNow", "click", function(){ $("finishTime").value = nowLocal(); updateDuration(); saveDraft(); });
+on("dupLast", "click", duplicateLast);
+on("confirmYes", "click", function(){ var cb = confirmCb; closeConfirm(); if(cb) cb(); });
+on("confirmNo", "click", closeConfirm);
+on("clearForm", "click", function(){
+  var d = readForm(); var has = FIELDS.some(function(f){ return d[f]; }) || d.missingNone;
+  if(has) askConfirm("Clear the form?", "Clear", resetForm);
+  else resetForm();
+});
+on("cancelEdit", "click", resetForm);
+on("search", "input", renderList);
+on("filterGrade", "change", renderList);
+on("filterFunc", "change", renderList);
+on("entryList", "click", function(ev){
+  var t = ev.target; if(!t || !t.dataset) return;
+  if(t.dataset.edit) editEntry(t.dataset.edit);
+  else if(t.dataset.del) deleteEntry(t.dataset.del);
+  else if(t.dataset.delyes){
+    var id = t.dataset.delyes;
+    entries = entries.filter(function(x){ return x.id!==id; });
+    pendingDelete = null;
+    if(editingId===id) resetForm();
+    save(); renderAll();
+  }
+  else if(t.dataset.delno){ pendingDelete = null; renderList(); }
+});
+on("exportCsv", "click", function(){ exportData("csv"); });
+on("exportJson", "click", function(){ exportData("json"); });
+on("copyBtn", "click", function(){
+  var ta = $("copyText"); ta.focus(); ta.select();
+  var done = false;
+  try { done = document.execCommand("copy"); } catch(e){}
+  try {
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(ta.value).catch(function(){}); done = true; }
+  } catch(e){}
+  showMsg("ioMsg", done ? "Copied. If not, long-press the text and choose Copy." : "Long-press the text and choose Copy.", "ok");
+});
+on("copyClose", "click", function(){ $("copyBox").className = ""; });
+on("importFile", "change", function(ev){
+  var f = ev.target.files && ev.target.files[0]; if(!f) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var text = String(reader.result);
+      var list;
+      if(/\.json$/i.test(f.name) || /^\s*[\[{]/.test(text.replace(/^\uFEFF/,""))){
+        var j = JSON.parse(text.replace(/^\uFEFF/,""));
+        list = Array.isArray(j) ? j : (j && Array.isArray(j.entries) ? j.entries : null);
+        if(!list) throw new Error("JSON file does not contain a list of entries.");
+      } else list = csvToObjects(text);
+      var r = mergeImport(list);
+      showMsg("ioMsg", "Import done: " + r.added + " added, " + r.updated + " updated" + (r.skipped ? ", " + r.skipped + " skipped" : "") + ".", "ok");
+    }catch(e){ showMsg("ioMsg", "Import failed: " + e.message, "err"); }
+    ev.target.value = "";
+  };
+  reader.onerror = function(){ showMsg("ioMsg","Could not read the file.","err"); };
+  reader.readAsText(f, "utf-8");
+});
+/* ---------- startup (entries load asynchronously from IndexedDB) ---------- */
+var ready = false;
+function setReady(v){
+  ready = v;
+  try { $("saveBtn").disabled = !v; $("dupLast").disabled = !v; } catch(e){}
+}
+setReady(false);
+try { writeForm(loadDraft() || {}); } catch(e){}
+function finishStartup(){
+  try {
+    var draft = loadDraft();
+    if(draft && draft.editingId && !entries.some(function(e){ return e.id===draft.editingId; })) draft.editingId = null;
+    writeForm(draft || {});
+    if(!draft) beginNewEntry(); /* fresh page: start time = now */
+    renderAll();
+  } catch(e) {
+    try { showMsg("formMsg", "Could not load saved data: " + e.message, "err"); } catch(x){}
+  }
+  setReady(true);
+  if(dbBlocked) showStorageWarn();
+}
+try {
+  initDB().then(finishStartup, function(){ dbBlocked = true; finishStartup(); });
+} catch(e) { dbBlocked = true; finishStartup(); }
+})();
+</script>
+</body>
+</html>
