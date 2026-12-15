@@ -147,6 +147,7 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
             <option value="">-- choose --</option>
             <option>Fully functional</option>
             <option>Partially functional</option>
+            <option>Unable to activate</option>
             <option>Dead</option>
           </select>
         </div>
@@ -158,7 +159,6 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
           <option value="Locked">Locked: can't be used (bound to an owner account, FRP, PIN, etc.)</option>
           <option value="Tracked">Tracked: can be paired and used, but the owner can still see where it is (e.g. AirPods in Find My, DJI drones)</option>
           <option value="Unlocked">Unlocked: not bound to any owner</option>
-          <option value="Unable to activate">Unable to activate: setup or activation can't be completed (e.g. activation server, carrier, or registration error)</option>
         </select>
       </div>
       <div class="field">
@@ -232,6 +232,7 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
           <option value="">All functionality grades</option>
           <option>Fully functional</option>
           <option>Partially functional</option>
+          <option>Unable to activate</option>
           <option>Dead</option>
         </select>
       </div>
@@ -242,7 +243,6 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
         <option value="Locked">Locked</option>
         <option value="Tracked">Tracked</option>
         <option value="Unlocked">Unlocked</option>
-        <option value="Unable to activate">Unable to activate</option>
         <option value="__blank">Not set</option>
       </select>
     </div>
@@ -273,8 +273,8 @@ var KEY = "amDeviceTestLog.entries.v1";
 var DRAFT_KEY = "amDeviceTestLog.draft.v1";
 var GRADES = ["New","Open Box","Like New","Used","As Is"];
 var APPEAR = ["New","Like New","Scratch","Broken"];
-var FUNCS = ["Fully functional","Partially functional","Dead"];
-var LOCKS = ["Locked","Tracked","Unlocked","Unable to activate"];
+var FUNCS = ["Fully functional","Partially functional","Unable to activate","Dead"];
+var LOCKS = ["Locked","Tracked","Unlocked"];
 var FIELDS = ["company","productName","model","serial","appearance","functionality","lockState","missingParts","finalGrade","startTime","finishTime","notes"];
 var $ = function(id){ return document.getElementById(id); };
 var entries = [];
@@ -625,7 +625,7 @@ function deleteEntry(id){
 function cssEsc(s){ return String(s).replace(/["\\]/g, "\\$&"); }
 
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-function isProblem(e){ return e.lockState === "Locked" || e.lockState === "Tracked" || e.lockState === "Unable to activate" || e.functionality === "Dead"; }
+function isProblem(e){ return e.lockState === "Locked" || e.lockState === "Tracked" || e.functionality === "Unable to activate" || e.functionality === "Dead"; }
 function dash(v){ return v ? v : "\u2014"; }
 
 function renderList(){
@@ -648,7 +648,7 @@ function renderList(){
   box.innerHTML = list.map(function(e){
     var m = durationMin(e);
     var missing = e.missingNone ? "None" : dash(e.missingParts);
-    var lockBad = e.lockState === "Locked" || e.lockState === "Tracked" || e.lockState === "Unable to activate";
+    var lockBad = e.lockState === "Locked" || e.lockState === "Tracked";
     var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
     return '<div class="entry" data-id="'+esc(e.id)+'">' +
       '<div class="title">'+esc(name)+'</div>' +
@@ -656,7 +656,7 @@ function renderList(){
       '<div class="badges">' +
         '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
         '<span class="badge">Look: '+esc(e.appearance||"--")+'</span>' +
-        '<span class="badge'+(e.functionality==="Dead"?" bad":"")+'">Works: '+esc(dash(e.functionality))+'</span>' +
+        '<span class="badge'+((e.functionality==="Dead"||e.functionality==="Unable to activate")?" bad":"")+'">Works: '+esc(dash(e.functionality))+'</span>' +
         '<span class="badge'+(lockBad?" bad":"")+'">Lock: '+esc(dash(e.lockState))+'</span>' +
       '</div>' +
       '<div class="meta">Missing parts: '+esc(missing)+'</div>' +
