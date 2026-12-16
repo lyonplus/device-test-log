@@ -90,6 +90,9 @@ table.stats td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 #copyBox{display:none;margin-top:12px}
 #copyBox.show{display:block}
+#statsTextBox{display:none;margin-top:12px}
+#statsTextBox.show{display:block}
+#statsText{width:100%;min-height:220px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;white-space:pre}
 #copyText{min-height:160px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;white-space:pre}
 footer{font-size:.85rem;color:var(--muted);text-align:center;margin-top:8px}
 noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;font-weight:600}
@@ -215,6 +218,13 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
       <div><h3>By functionality</h3><table class="stats" id="stFuncs"><tbody></tbody></table></div>
       <div><h3>By lock state</h3><table class="stats" id="stLocks"><tbody></tbody></table></div>
       <div><h3>By brand</h3><table class="stats" id="stBrands"><tbody></tbody></table></div>
+    </div>
+    <div style="margin-top:14px"><button type="button" id="shareStats">Share stats</button></div>
+    <div class="msg" id="statsMsg" style="margin-top:10px"></div>
+    <div id="statsTextBox">
+      <p class="note" id="statsTextNote">Copy the text below.</p>
+      <textarea id="statsText" readonly></textarea>
+      <div class="actions"><button type="button" id="statsTextClose">Close</button></div>
     </div>
   </section>
 
@@ -981,6 +991,65 @@ function shareCsv(){
     showMsg("ioMsg","Could not share the CSV" + (err && err.message ? ": " + err.message : "") + ". Try Export CSV instead.","err");
   });
 }
+/* Share the stats as plain text. Built from the numbers on screen, which cover all entries. */
+function statsTableText(id){
+  var rows = $(id).querySelectorAll("tbody tr"), out = [];
+  for(var i=0;i<rows.length;i++){
+    var td = rows[i].querySelectorAll("td");
+    if(td.length >= 2 && td[1].textContent !== "") out.push("- " + td[0].textContent + ": " + td[1].textContent);
+    else if(td.length) out.push(td[0].textContent);
+  }
+  return out.join("\n");
+}
+function statsText(){
+  renderStats();
+  return "Device test log stats (" + nowLocal().replace("T"," ") + ")\n" +
+    "Total devices: " + $("stTotal").textContent + "\n" +
+    "Today: " + $("stToday").textContent + "\n" +
+    "Avg test minutes: " + $("stAvg").textContent + "\n" +
+    "Problems (locked, tracked, can't charge, no Wi-Fi, can't activate or dead): " + $("stBad").textContent + "\n\n" +
+    "By final grade:\n" + statsTableText("stGrades") + "\n\n" +
+    "By functionality:\n" + statsTableText("stFuncs") + "\n\n" +
+    "By lock state:\n" + statsTableText("stLocks") + "\n\n" +
+    "By brand:\n" + statsTableText("stBrands");
+}
+function showStatsTextBox(text, note){
+  $("statsText").value = text;
+  $("statsTextNote").textContent = note;
+  $("statsTextBox").className = "show";
+}
+function copyStatsFallback(text){
+  var fail = function(){
+    showStatsTextBox(text, "Couldn't copy automatically. Long-press or select the text below and copy it.");
+    showMsg("statsMsg","Sharing isn't available here. Copy the text below.","err");
+  };
+  try {
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){
+        $("statsTextBox").className = "";
+        showMsg("statsMsg","Sharing isn't available here, so the stats were copied to the clipboard.","ok");
+      }, fail);
+      return;
+    }
+  } catch(e){}
+  fail();
+}
+function shareStats(){
+  if(!entries.length){ showMsg("statsMsg","Nothing to share yet.","err"); return; }
+  var text = statsText();
+  if(!navigator.share){ copyStatsFallback(text); return; }
+  var p;
+  try { p = navigator.share({title:"Device test log stats", text:text}); }
+  catch(e){ p = Promise.reject(e); }
+  Promise.resolve(p).then(function(){
+    showMsg("statsMsg","Stats shared.","ok");
+  }, function(err){
+    if(err && err.name === "AbortError") return; /* user cancelled */
+    copyStatsFallback(text);
+  });
+}
+on("shareStats", "click", shareStats);
+on("statsTextClose", "click", function(){ $("statsTextBox").className = ""; });
 on("exportCsv", "click", function(){ exportData("csv"); });
 on("shareCsv", "click", shareCsv);
 on("exportJson", "click", function(){ exportData("json"); });
