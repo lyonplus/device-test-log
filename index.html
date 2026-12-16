@@ -142,6 +142,12 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
       </div>
       <div class="row two">
         <div class="field">
+          <label for="screenSize">Screen size <span class="hint">(optional)</span></label>
+          <input type="text" id="screenSize" placeholder="e.g. 6.1&quot;, 10.1&quot;, 44mm">
+        </div>
+      </div>
+      <div class="row two">
+        <div class="field">
           <label for="appearance">Appearance grade</label>
           <select id="appearance">
             <option value="">-- choose --</option>
@@ -257,7 +263,7 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
       <div class="btns"><button type="submit" class="primary" id="serialSearchBtn">Search</button><button type="button" id="serialClearBtn">Clear</button></div>
     </form>
     <p class="hint" id="searchResult" aria-live="polite" hidden></p>
-    <div class="field"><input type="search" id="search" placeholder="Search brand, product, model, serial, grade, notes..."></div>
+    <div class="field"><input type="search" id="search" placeholder="Search brand, product, model, screen size, serial, grade, notes..."></div>
     <div class="row two">
       <div class="field"><label for="filterGrade" class="hint">Filter by final grade</label>
         <select id="filterGrade">
@@ -312,8 +318,8 @@ var FUNCS = ["Fully functional","Partially functional","No internet over Wi-Fi",
 var LOCKS = ["Account locked","PIN locked","Tracked","Unlocked","Unable to power on","Unable to charge","Locked"]; /* "Locked" = old, unspecified value kept for existing entries */
 function lockLabel(v){ return v === "Locked" ? "Locked (old, unspecified)" : v; }
 /* lock states that force a functionality and disable the dropdown */
-var LOCK_FORCES = {"Locked":"Unable to activate","Account locked":"Unable to activate","PIN locked":"Unable to activate","Unable to power on":"Dead"};
-var FIELDS = ["company","productName","model","serial","appearance","functionality","lockState","missingParts","finalGrade","startTime","finishTime","notes"];
+var LOCK_FORCES = {"Locked":"Unable to activate","Account locked":"Unable to activate","Unable to power on":"Dead"}; /* PIN locked: functionality stays editable */
+var FIELDS = ["company","productName","model","serial","screenSize","appearance","functionality","lockState","missingParts","finalGrade","startTime","finishTime","notes"];
 var $ = function(id){ return document.getElementById(id); };
 var entries = [];
 var editingId = null;
@@ -685,7 +691,7 @@ function duplicateLast(){
   var d = readForm();
   var hasData = FIELDS.some(function(f){ return f!=="startTime" && d[f] && String(d[f]).trim(); }); /* start time is filled in automatically */
   var doCopy = function(){
-    writeForm({ company:last.company, productName:last.productName, model:last.model,
+    writeForm({ company:last.company, productName:last.productName, model:last.model, screenSize:last.screenSize,
       appearance:last.appearance, functionality:last.functionality, lockState:last.lockState, finalGrade:last.finalGrade,
       missingParts:last.missingParts, missingNone:last.missingNone, startTime:nowLocal(), editingId:null });
     saveDraft();
@@ -752,7 +758,7 @@ function renderList(){
     var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
     return '<div class="entry" data-id="'+esc(e.id)+'">' +
       '<div class="title">'+esc(name)+'</div>' +
-      '<div class="meta">Model: '+esc(dash(e.model))+' &middot; S/N: '+esc(dash(e.serial))+'</div>' +
+      '<div class="meta">Model: '+esc(dash(e.model))+' &middot; S/N: '+esc(dash(e.serial))+(e.screenSize ? ' &middot; Screen: '+esc(e.screenSize) : '')+'</div>' +
       '<div class="badges">' +
         '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
         '<span class="badge">Look: '+esc(e.appearance||"--")+'</span>' +
@@ -811,7 +817,7 @@ function renderAll(){ renderList(); renderStats(); renderBrands(); }
 
 /* ---------- CSV / JSON ---------- */
 var CSV_COLS = [
-  ["ID","id"],["Company","company"],["Product name","productName"],["Model","model"],["Serial number","serial"],
+  ["ID","id"],["Company","company"],["Product name","productName"],["Model","model"],["Screen size","screenSize"],["Serial number","serial"],
   ["Appearance grade","appearance"],["lock_state","lockState"],["Functionality grade","functionality"],["Missing parts","missingParts"],["No missing parts","missingNone"],
   ["Final grade","finalGrade"],["Test start time","startTime"],["Test finish time","finishTime"],["Duration (minutes)","__dur"],
   ["Notes / issues","notes"],["Created at","createdAt"],["Updated at","updatedAt"]
@@ -851,6 +857,7 @@ function parseCSV(text){
 var HEADER_MAP = {
   "id":"id","company":"company","brand":"company","product name":"productName","product":"productName","model":"model",
   "serial number":"serial","serial":"serial",
+  "screen size":"screenSize","screensize":"screenSize","screen":"screenSize",
   "appearance grade":"appearance","appearance":"appearance","appearance grading":"appearance",
   "functionality grade":"functionality","functionality":"functionality","functionality grading":"functionality",
   "lock state":"lockState","lockstate":"lockState","lock":"lockState",
