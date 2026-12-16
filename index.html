@@ -156,11 +156,13 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
           <label for="lockState">Lock state <span class="hint">(required)</span></label>
           <select id="lockState">
             <option value="">-- choose --</option>
-            <option value="Locked">Locked</option>
+            <option value="Account locked">Account locked</option>
+            <option value="PIN locked">PIN locked</option>
             <option value="Tracked">Tracked</option>
             <option value="Unlocked">Unlocked</option>
             <option value="Unable to power on">Unable to power on</option>
             <option value="Unable to charge">Unable to charge</option>
+            <option value="Locked">Locked (old, unspecified)</option>
           </select>
         </div>
       </div>
@@ -242,11 +244,13 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
       <div class="field"><label for="filterLock" class="hint">Lock state</label>
         <select id="filterLock">
         <option value="">Any lock state</option>
-        <option value="Locked">Locked</option>
+        <option value="Account locked">Account locked</option>
+        <option value="PIN locked">PIN locked</option>
         <option value="Tracked">Tracked</option>
         <option value="Unlocked">Unlocked</option>
         <option value="Unable to power on">Unable to power on</option>
         <option value="Unable to charge">Unable to charge</option>
+        <option value="Locked">Locked (old, unspecified)</option>
         <option value="__blank">Not set</option>
         </select>
       </div>
@@ -305,9 +309,10 @@ var DRAFT_KEY = "amDeviceTestLog.draft.v1";
 var GRADES = ["New","Open Box","Like New","Used","As Is"];
 var APPEAR = ["New","Like New","Normal","Scratch","Broken"];
 var FUNCS = ["Fully functional","Partially functional","No internet over Wi-Fi","Unable to activate","Dead"];
-var LOCKS = ["Locked","Tracked","Unlocked","Unable to power on","Unable to charge"];
+var LOCKS = ["Account locked","PIN locked","Tracked","Unlocked","Unable to power on","Unable to charge","Locked"]; /* "Locked" = old, unspecified value kept for existing entries */
+function lockLabel(v){ return v === "Locked" ? "Locked (old, unspecified)" : v; }
 /* lock states that force a functionality and disable the dropdown */
-var LOCK_FORCES = {"Locked":"Unable to activate","Unable to power on":"Dead"};
+var LOCK_FORCES = {"Locked":"Unable to activate","Account locked":"Unable to activate","PIN locked":"Unable to activate","Unable to power on":"Dead"};
 var FIELDS = ["company","productName","model","serial","appearance","functionality","lockState","missingParts","finalGrade","startTime","finishTime","notes"];
 var $ = function(id){ return document.getElementById(id); };
 var entries = [];
@@ -708,7 +713,7 @@ function deleteEntry(id){
 function cssEsc(s){ return String(s).replace(/["\\]/g, "\\$&"); }
 
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-function isProblem(e){ return e.lockState === "Locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge" || e.functionality === "Unable to activate" || e.functionality === "Dead" || e.functionality === "No internet over Wi-Fi"; }
+function isProblem(e){ return e.lockState === "Locked" || e.lockState === "Account locked" || e.lockState === "PIN locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge" || e.functionality === "Unable to activate" || e.functionality === "Dead" || e.functionality === "No internet over Wi-Fi"; }
 function funcBadgeClass(e){
   if(e.functionality === "Dead" || e.functionality === "Unable to activate") return " bad";
   if(e.functionality === "No internet over Wi-Fi") return " warn";
@@ -743,7 +748,7 @@ function renderList(){
   box.innerHTML = list.map(function(e){
     var m = durationMin(e);
     var missing = e.missingNone ? "None" : dash(e.missingParts);
-    var lockBad = e.lockState === "Locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge";
+    var lockBad = e.lockState === "Locked" || e.lockState === "Account locked" || e.lockState === "PIN locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge";
     var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
     return '<div class="entry" data-id="'+esc(e.id)+'">' +
       '<div class="title">'+esc(name)+'</div>' +
@@ -751,7 +756,7 @@ function renderList(){
       '<div class="badges">' +
         '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
         '<span class="badge">Look: '+esc(e.appearance||"--")+'</span>' +
-        '<span class="badge'+(lockBad?" bad":"")+'">Lock: '+esc(dash(e.lockState))+'</span>' +
+        '<span class="badge'+(lockBad?" bad":"")+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
         '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(e.functionality))+'</span>' +
       '</div>' +
       '<div class="meta">Missing parts: '+esc(missing)+'</div>' +
@@ -795,6 +800,7 @@ function renderStats(){
   $("stGrades").querySelector("tbody").innerHTML = countTable(GRADES, function(e){ return e.finalGrade; });
   $("stFuncs").querySelector("tbody").innerHTML = countTable(FUNCS, function(e){ return e.functionality; });
   $("stLocks").querySelector("tbody").innerHTML = countTable(LOCKS, function(e){ return e.lockState; });
+  Array.prototype.forEach.call($("stLocks").querySelectorAll("tbody td:first-child"), function(td){ if(td.textContent === "Locked") td.textContent = lockLabel("Locked"); });
 
   var b = {};
   entries.forEach(function(e){ var k=(e.company||"").trim() || "(no brand)"; b[k]=(b[k]||0)+1; });
