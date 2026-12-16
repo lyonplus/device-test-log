@@ -262,6 +262,7 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
     <div class="msg" id="ioMsg"></div>
     <div class="io">
       <button type="button" id="exportCsv">Export CSV</button>
+      <button type="button" id="shareCsv">Share CSV</button>
       <button type="button" id="exportJson">Download JSON backup</button>
       <label class="filebtn">Import CSV / JSON<input type="file" id="importFile" accept=".csv,.json,text/csv,application/json"></label>
     </div>
@@ -952,7 +953,36 @@ on("entryList", "click", function(ev){
   }
   else if(t.dataset.delno){ pendingDelete = null; renderList(); }
 });
+/* Share the CSV through the phone's share sheet (iOS: Mail, Messages, WeChat, AirDrop). Same CSV as Export, all entries. */
+function shareCsv(){
+  if(!entries.length){ showMsg("ioMsg","Nothing to share yet.","err"); return; }
+  var text = toCSV();
+  var name = "device-test-log-"+stamp()+".csv";
+  var file = null, can = false;
+  try {
+    if(typeof File === "function" && navigator.share && navigator.canShare){
+      file = new File([text], name, {type:"text/csv"});
+      can = !!navigator.canShare({files:[file]});
+    }
+  } catch(e){ can = false; }
+  if(!can){
+    exportData("csv"); /* existing CSV download, including its messages and blocked-download text box */
+    var m = $("ioMsg").textContent;
+    if(m === "CSV exported." || m.indexOf("Export started") === 0) showMsg("ioMsg","Sharing isn't supported here, so the CSV was downloaded instead.","ok");
+    return;
+  }
+  var p;
+  try { p = navigator.share({files:[file], title:"Device test log", text:"Device test log CSV"}); }
+  catch(e){ p = Promise.reject(e); }
+  Promise.resolve(p).then(function(){
+    showMsg("ioMsg","CSV shared.","ok");
+  }, function(err){
+    if(err && err.name === "AbortError") return; /* user cancelled */
+    showMsg("ioMsg","Could not share the CSV" + (err && err.message ? ": " + err.message : "") + ". Try Export CSV instead.","err");
+  });
+}
 on("exportCsv", "click", function(){ exportData("csv"); });
+on("shareCsv", "click", shareCsv);
 on("exportJson", "click", function(){ exportData("json"); });
 on("copyBtn", "click", function(){
   var ta = $("copyText"); ta.focus(); ta.select();
