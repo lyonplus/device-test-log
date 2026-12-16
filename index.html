@@ -74,6 +74,12 @@ table.stats td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .cols{display:grid;grid-template-columns:1fr;gap:12px}
 @media (min-width:560px){.cols{grid-template-columns:1fr 1fr 1fr 1fr}}
 .cols h3{font-size:1rem;margin:0 0 4px}
+.searchbar{border:1px solid var(--border);border-radius:10px;padding:10px 12px 0;margin-bottom:12px;background:var(--chip)}
+.searchbar .lbl{font-weight:600;margin:0 0 6px}
+.searchbar .btns{display:flex;gap:8px;margin-bottom:12px}
+.searchbar .btns button{flex:1 1 0}
+.searchbar .field{margin-bottom:10px}
+#searchResult{font-weight:600;margin:-2px 0 12px}
 .entry{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .entry .title{font-weight:700;font-size:1.05rem}
 .entry .meta{color:var(--muted);font-size:.9rem}
@@ -230,6 +236,23 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
 
   <section class="card">
     <h2>Entries <span class="hint" id="listCount"></span></h2>
+    <form class="searchbar" id="serialSearchForm" role="search" autocomplete="off">
+      <p class="lbl">Search by serial number and / or lock state</p>
+      <div class="field"><input type="search" id="serialSearch" placeholder="Serial number" aria-label="Serial number" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="field"><label for="filterLock" class="hint">Lock state</label>
+        <select id="filterLock">
+        <option value="">Any lock state</option>
+        <option value="Locked">Locked</option>
+        <option value="Tracked">Tracked</option>
+        <option value="Unlocked">Unlocked</option>
+        <option value="Unable to power on">Unable to power on</option>
+        <option value="Unable to charge">Unable to charge</option>
+        <option value="__blank">Not set</option>
+        </select>
+      </div>
+      <div class="btns"><button type="submit" class="primary" id="serialSearchBtn">Search</button><button type="button" id="serialClearBtn">Clear</button></div>
+    </form>
+    <p class="hint" id="searchResult" aria-live="polite" hidden></p>
     <div class="field"><input type="search" id="search" placeholder="Search brand, product, model, serial, grade, notes..."></div>
     <div class="row two">
       <div class="field"><label for="filterGrade" class="hint">Filter by final grade</label>
@@ -252,17 +275,6 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
           <option>Dead</option>
         </select>
       </div>
-    </div>
-    <div class="field"><label for="filterLock" class="hint">Filter by lock state</label>
-      <select id="filterLock">
-        <option value="">All lock states</option>
-        <option value="Locked">Locked</option>
-        <option value="Tracked">Tracked</option>
-        <option value="Unlocked">Unlocked</option>
-        <option value="Unable to power on">Unable to power on</option>
-            <option value="Unable to charge">Unable to charge</option>
-        <option value="__blank">Not set</option>
-      </select>
     </div>
     <div id="entryList"></div>
   </section>
@@ -706,6 +718,7 @@ function dash(v){ return v ? v : "\u2014"; }
 
 function renderList(){
   var q = $("search").value.trim().toLowerCase();
+  var sq = normSerial(serialQuery);
   var fg = $("filterGrade").value, ff = $("filterFunc").value, fl = $("filterLock").value;
   var all = sorted();
   var list = all.filter(function(e){
@@ -713,11 +726,17 @@ function renderList(){
     if(ff && e.functionality !== ff) return false;
     if(fl === "__blank"){ if(e.lockState) return false; }
     else if(fl && e.lockState !== fl) return false;
+    if(sq && normSerial(e.serial).indexOf(sq) < 0) return false;
     if(!q) return true;
     var hay = FIELDS.map(function(f){ return e[f]; }).concat(e.missingNone ? ["none"] : []).join(" ").toLowerCase();
     return q.split(/\s+/).every(function(w){ return hay.indexOf(w) >= 0; });
   });
   $("listCount").textContent = list.length === all.length ? "(" + all.length + ")" : "(" + list.length + " of " + all.length + ")";
+  var sr = $("searchResult");
+  if(sq || fl){
+    sr.hidden = false;
+    sr.textContent = list.length ? (list.length + (list.length===1 ? " match" : " matches")) : "No matches";
+  } else { sr.hidden = true; sr.textContent = ""; }
   var box = $("entryList");
   if(!all.length){ box.innerHTML = '<p class="empty">No entries yet. Fill in the form above and tap Save entry.</p>'; return; }
   if(!list.length){ box.innerHTML = '<p class="empty">No entries match.</p>'; return; }
@@ -946,6 +965,15 @@ on("clearForm", "click", function(){
   else resetForm();
 });
 on("cancelEdit", "click", resetForm);
+var serialQuery = ""; /* applied serial search; set by Search / Enter, cleared by Clear */
+function normSerial(v){ return String(v==null ? "" : v).toLowerCase().replace(/[\s\-\u2010-\u2015]+/g, ""); }
+function runSerialSearch(){ serialQuery = $("serialSearch").value.trim(); renderList(); }
+on("serialSearchForm", "submit", function(ev){ ev.preventDefault(); runSerialSearch(); try { $("serialSearch").blur(); } catch(e){} });
+on("serialSearch", "keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); runSerialSearch(); try { $("serialSearch").blur(); } catch(e){} } });
+on("serialClearBtn", "click", function(){
+  $("serialSearch").value = ""; serialQuery = ""; $("filterLock").value = "";
+  renderList();
+});
 on("search", "input", renderList);
 on("filterGrade", "change", renderList);
 on("filterFunc", "change", renderList);
