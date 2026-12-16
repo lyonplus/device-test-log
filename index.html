@@ -143,7 +143,64 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
       <div class="row two">
         <div class="field">
           <label for="screenSize">Screen size <span class="hint">(optional)</span></label>
-          <input type="text" id="screenSize" placeholder="e.g. 6.1&quot;, 10.1&quot;, 44mm">
+          <select id="screenSize">
+            <option value="">-- choose --</option>
+          <optgroup label="Phones (inches)">
+            <option value="4.7&quot;">4.7&quot;</option>
+            <option value="5.0&quot;">5.0&quot;</option>
+            <option value="5.4&quot;">5.4&quot;</option>
+            <option value="5.5&quot;">5.5&quot;</option>
+            <option value="5.8&quot;">5.8&quot;</option>
+            <option value="6.0&quot;">6.0&quot;</option>
+            <option value="6.1&quot;">6.1&quot;</option>
+            <option value="6.2&quot;">6.2&quot;</option>
+            <option value="6.3&quot;">6.3&quot;</option>
+            <option value="6.4&quot;">6.4&quot;</option>
+            <option value="6.5&quot;">6.5&quot;</option>
+            <option value="6.6&quot;">6.6&quot;</option>
+            <option value="6.7&quot;">6.7&quot;</option>
+            <option value="6.8&quot;">6.8&quot;</option>
+            <option value="6.9&quot;">6.9&quot;</option>
+          </optgroup>
+          <optgroup label="Foldable phones (inches, main screen)">
+            <option value="6.7&quot;">6.7&quot;</option>
+            <option value="7.6&quot;">7.6&quot;</option>
+            <option value="7.9&quot;">7.9&quot;</option>
+            <option value="8.0&quot;">8.0&quot;</option>
+          </optgroup>
+          <optgroup label="Tablets (inches)">
+            <option value="7&quot;">7&quot;</option>
+            <option value="7.9&quot;">7.9&quot;</option>
+            <option value="8&quot;">8&quot;</option>
+            <option value="8.3&quot;">8.3&quot;</option>
+            <option value="8.7&quot;">8.7&quot;</option>
+            <option value="9.7&quot;">9.7&quot;</option>
+            <option value="10.1&quot;">10.1&quot;</option>
+            <option value="10.2&quot;">10.2&quot;</option>
+            <option value="10.4&quot;">10.4&quot;</option>
+            <option value="10.5&quot;">10.5&quot;</option>
+            <option value="10.9&quot;">10.9&quot;</option>
+            <option value="11&quot;">11&quot;</option>
+            <option value="12.4&quot;">12.4&quot;</option>
+            <option value="12.9&quot;">12.9&quot;</option>
+            <option value="13&quot;">13&quot;</option>
+            <option value="14.6&quot;">14.6&quot;</option>
+          </optgroup>
+          <optgroup label="Watches (case size, mm)">
+            <option value="38mm">38mm</option>
+            <option value="40mm">40mm</option>
+            <option value="41mm">41mm</option>
+            <option value="42mm">42mm</option>
+            <option value="43mm">43mm</option>
+            <option value="44mm">44mm</option>
+            <option value="45mm">45mm</option>
+            <option value="46mm">46mm</option>
+            <option value="47mm">47mm</option>
+            <option value="49mm">49mm</option>
+          </optgroup>
+            <option value="__other__">Other...</option>
+          </select>
+          <input type="text" id="screenSizeOther" placeholder="Type size, e.g. 7.2&quot; or 36mm" aria-label="Other screen size" style="margin-top:8px" hidden>
         </div>
       </div>
       <div class="row two">
@@ -527,9 +584,25 @@ function fixDT(s){
 function readForm(){
   var d = {};
   FIELDS.forEach(function(f){ d[f] = $(f).value; });
+  if(d.screenSize === "__other__") d.screenSize = $("screenSizeOther").value; /* typed size */
   d.missingNone = $("missingNone").checked;
   d.editingId = editingId;
   return d;
+}
+/* Screen size dropdown: a saved value not in the list (old free text, imports) shows as "Other..." with the exact text */
+function screenSizeInList(v){
+  var s = $("screenSize");
+  return Array.prototype.some.call(s.options, function(o){ return o.value === v && v !== "" && v !== "__other__"; });
+}
+function syncScreenOther(){
+  var other = $("screenSize").value === "__other__";
+  $("screenSizeOther").hidden = !other;
+}
+function setScreenSize(v){
+  v = v == null ? "" : String(v);
+  if(v === "" || screenSizeInList(v)){ $("screenSize").value = v; $("screenSizeOther").value = ""; }
+  else { $("screenSize").value = "__other__"; $("screenSizeOther").value = v; }
+  syncScreenOther();
 }
 function setSelect(id, v){
   var s = $(id); v = v || "";
@@ -543,6 +616,7 @@ function writeForm(d){
   d = d || {};
   FIELDS.forEach(function(f){
     if(f==="appearance" || f==="functionality" || f==="finalGrade" || f==="lockState") setSelect(f, d[f]);
+    else if(f==="screenSize") setScreenSize(d[f]);
     else $(f).value = d[f] || "";
   });
   $("missingNone").checked = !!d.missingNone;
@@ -965,6 +1039,7 @@ on("entryForm", "keydown", function(ev){
 });
 on("entryForm", "input", function(){ syncMissing(); updateDuration(); saveDraft(); });
 on("entryForm", "change", function(){ syncMissing(); updateDuration(); saveDraft(); });
+on("screenSize", "change", function(){ syncScreenOther(); if($("screenSize").value === "__other__"){ try { $("screenSizeOther").focus(); } catch(e){} } });
 on("missingNone", "change", syncMissing);
 on("lockState", "change", function(){ applyLockRule(true); saveDraft(); });
 on("startNow", "click", function(){ $("startTime").value = nowLocal(); updateDuration(); saveDraft(); });
