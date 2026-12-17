@@ -148,6 +148,17 @@ table.stats tr.tap:active{background:var(--chip)}
 .stat.tap{cursor:pointer}
 .stat.tap .n{color:var(--primary)}
 .statnote{font-size:.82rem;color:var(--muted);margin:-4px 0 8px}
+
+/* ---------- hardware state chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;font-size:.95rem;font-weight:600;background:var(--chip);border:1px solid var(--border);color:var(--text)}
+.chip.on.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.chip.on.fault{background:var(--error-bg);border-color:var(--danger);color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
+.chip.on::before{content:"\2713 ";}
+#hwOther{margin-top:8px}
+.badge.hwok{color:var(--ok);font-weight:600}
+.badge.hwbad{color:var(--danger);font-weight:600;background:var(--error-bg)}
+.hwbadges{display:inline-flex;flex-wrap:wrap;gap:6px}
 </style>
 </head>
 <body>
@@ -267,15 +278,33 @@ table.stats tr.tap:active{background:var(--chip)}
           <label for="lockState">Lock state <span class="hint">(required)</span></label>
           <select id="lockState">
             <option value="">-- choose --</option>
+            <option value="Unlocked">Unlocked</option>
             <option value="Account locked">Account locked</option>
             <option value="PIN locked">PIN locked</option>
             <option value="Tracked">Tracked</option>
-            <option value="Unlocked">Unlocked</option>
-            <option value="Unable to power on">Unable to power on</option>
-            <option value="Unable to charge">Unable to charge</option>
             <option value="Locked">Locked (old, unspecified)</option>
+            <option value="Unable to power on">Unable to power on (old)</option>
+            <option value="Unable to charge">Unable to charge (old)</option>
           </select>
         </div>
+      </div>
+      <div class="field" id="hwField">
+        <label id="hwLabel">Hardware state <span class="hint">(tap all that apply)</span></label>
+        <div class="chips" id="hwChips" role="group" aria-labelledby="hwLabel">
+          <button type="button" class="chip" data-hw="Normal" aria-pressed="false">Normal</button>
+          <button type="button" class="chip" data-hw="Won't power on" aria-pressed="false">Won't power on</button>
+          <button type="button" class="chip" data-hw="Faulty battery / charging" aria-pressed="false">Faulty battery / charging</button>
+          <button type="button" class="chip" data-hw="Faulty display" aria-pressed="false">Faulty display</button>
+          <button type="button" class="chip" data-hw="Faulty touchscreen" aria-pressed="false">Faulty touchscreen</button>
+          <button type="button" class="chip" data-hw="Faulty keyboard / buttons" aria-pressed="false">Faulty keyboard / buttons</button>
+          <button type="button" class="chip" data-hw="Faulty trackpad" aria-pressed="false">Faulty trackpad</button>
+          <button type="button" class="chip" data-hw="Faulty audio / mic" aria-pressed="false">Faulty audio / mic</button>
+          <button type="button" class="chip" data-hw="Faulty Wi-Fi / Bluetooth" aria-pressed="false">Faulty Wi-Fi / Bluetooth</button>
+          <button type="button" class="chip" data-hw="Faulty port" aria-pressed="false">Faulty port</button>
+          <button type="button" class="chip" data-hw="Faulty camera" aria-pressed="false">Faulty camera</button>
+          <button type="button" class="chip" data-hw="__other__" aria-pressed="false">Other...</button>
+        </div>
+        <input type="text" id="hwOther" placeholder="Type fault, e.g. Stuck CD slot" aria-label="Other hardware fault" hidden>
       </div>
       <div class="field">
         <label for="functionality">Functionality grade</label>
@@ -374,20 +403,39 @@ table.stats tr.tap:active{background:var(--chip)}
           <div class="field"><label for="filterLock" class="hint">Lock state</label>
             <select id="filterLock">
               <option value="">Any lock state</option>
+              <option value="Unlocked">Unlocked</option>
               <option value="Account locked">Account locked</option>
               <option value="PIN locked">PIN locked</option>
               <option value="Tracked">Tracked</option>
-              <option value="Unlocked">Unlocked</option>
-              <option value="Unable to power on">Unable to power on</option>
-              <option value="Unable to charge">Unable to charge</option>
               <option value="Locked">Locked (old, unspecified)</option>
+              <option value="Unable to power on">Unable to power on (old)</option>
+              <option value="Unable to charge">Unable to charge (old)</option>
               <option value="__blank">Not set</option>
             </select>
           </div>
           <div class="field"><label for="filterScreen" class="hint">Screen size</label><select id="filterScreen"><option value="">All screen sizes</option></select></div>
         </div>
         <div class="field"><label for="filterProblem" class="hint">Problems</label>
-          <select id="filterProblem"><option value="">All devices</option><option value="problem">Only problems (locked, tracked, can't charge, no Wi-Fi, can't activate or dead)</option></select>
+          <select id="filterProblem"><option value="">All devices</option><option value="problem">Only problems (locked, tracked, hardware fault, can't charge, no Wi-Fi, can't activate or dead)</option></select>
+        </div>
+        <div class="field"><label for="filterHw" class="hint">Hardware state</label>
+          <select id="filterHw">
+            <option value="">Any hardware state</option>
+            <option value="Normal">Normal</option>
+            <option value="__fault">Any fault</option>
+            <option value="Won't power on">Won't power on</option>
+            <option value="Faulty battery / charging">Faulty battery / charging</option>
+            <option value="Faulty display">Faulty display</option>
+            <option value="Faulty touchscreen">Faulty touchscreen</option>
+            <option value="Faulty keyboard / buttons">Faulty keyboard / buttons</option>
+            <option value="Faulty trackpad">Faulty trackpad</option>
+            <option value="Faulty audio / mic">Faulty audio / mic</option>
+            <option value="Faulty Wi-Fi / Bluetooth">Faulty Wi-Fi / Bluetooth</option>
+            <option value="Faulty port">Faulty port</option>
+            <option value="Faulty camera">Faulty camera</option>
+            <option value="__other__">Other (custom)</option>
+            <option value="__blank">Not set</option>
+          </select>
         </div>
       </div>
       <div class="listhead">
@@ -426,7 +474,7 @@ table.stats tr.tap:active{background:var(--chip)}
         <div class="stat tap" id="stTotalBox" role="button" tabindex="0"><div class="n" id="stTotal">0</div><div class="l" id="stTotalLabel">Total devices</div></div>
         <div class="stat"><div class="n" id="stToday">0</div><div class="l">Today</div></div>
         <div class="stat"><div class="n" id="stAvg">--</div><div class="l">Avg test minutes</div></div>
-        <div class="stat tap" id="stBadBox" role="button" tabindex="0"><div class="n" id="stBad">--</div><div class="l">Locked, tracked, can't charge, no Wi-Fi, can't activate or dead</div></div>
+        <div class="stat tap" id="stBadBox" role="button" tabindex="0"><div class="n" id="stBad">--</div><div class="l">Locked, tracked, hardware fault, can't charge, no Wi-Fi, can't activate or dead</div></div>
       </div>
       <p class="statnote">Tap a blue number or row to see those devices.</p>
       <div class="cols">
@@ -434,6 +482,7 @@ table.stats tr.tap:active{background:var(--chip)}
         <div><h3>By functionality</h3><table class="stats" id="stFuncs"><tbody></tbody></table></div>
         <div><h3>By lock state</h3><table class="stats" id="stLocks"><tbody></tbody></table></div>
         <div><h3>By brand</h3><table class="stats" id="stBrands"><tbody></tbody></table></div>
+        <div><h3>By hardware state</h3><table class="stats" id="stHw"><tbody></tbody></table></div>
       </div>
       <div style="margin-top:14px"><button type="button" id="shareStats">Share stats</button></div>
       <div class="msg" id="statsMsg" style="margin-top:10px"></div>
@@ -479,8 +528,27 @@ var DRAFT_KEY = "amDeviceTestLog.draft.v1";
 var GRADES = ["New","Open Box","Like New","Used","As Is"];
 var APPEAR = ["New","Like New","Normal","Scratch","Broken"];
 var FUNCS = ["Fully functional","Partially functional","No internet over Wi-Fi","Unable to activate","Dead"];
-var LOCKS = ["Account locked","PIN locked","Tracked","Unlocked","Unable to power on","Unable to charge","Locked"]; /* "Locked" = old, unspecified value kept for existing entries */
-function lockLabel(v){ return v === "Locked" ? "Locked (old, unspecified)" : v; }
+var LOCKS = ["Unlocked","Account locked","PIN locked","Tracked","Locked","Unable to power on","Unable to charge"]; /* last three are old values kept for existing entries */
+function lockLabel(v){
+  if(v === "Locked") return "Locked (old, unspecified)";
+  if(v === "Unable to power on") return "Unable to power on (old)";
+  if(v === "Unable to charge") return "Unable to charge (old)";
+  return v;
+}
+/* Hardware state: multi-select. Stored as an array of strings; custom "Other..." text is stored as its own element. */
+var HW_FAULTS = ["Won't power on","Faulty battery / charging","Faulty display","Faulty touchscreen","Faulty keyboard / buttons","Faulty trackpad","Faulty audio / mic","Faulty Wi-Fi / Bluetooth","Faulty port","Faulty camera"];
+function hwList(e){
+  var h = e && e.hardwareState;
+  if(h == null) return [];
+  if(!Array.isArray(h)) h = String(h).split(";");
+  var out = [];
+  h.forEach(function(x){ x = String(x == null ? "" : x).trim(); if(x && out.indexOf(x) < 0) out.push(x); });
+  if(out.length > 1 && out.indexOf("Normal") >= 0) out = out.filter(function(x){ return x !== "Normal"; });
+  return out;
+}
+function hwFaults(e){ return hwList(e).filter(function(x){ return x !== "Normal"; }); }
+function hwIsNormal(e){ var h = hwList(e); return h.length === 1 && h[0] === "Normal"; }
+function hwBadges(list, cls){ return '<span class="hwbadges">' + list.map(function(x){ return '<span class="badge '+(x === "Normal" ? "hwok" : cls)+'">'+esc(x)+'</span>'; }).join("") + '</span>'; }
 /* lock states that force a functionality and disable the dropdown */
 var LOCK_FORCES = {"Locked":"Unable to activate","Account locked":"Unable to activate","Unable to power on":"Dead"}; /* PIN locked: functionality stays editable */
 var FIELDS = ["company","productName","model","serial","screenSize","appearance","functionality","lockState","missingParts","finalGrade","startTime","finishTime","notes"];
@@ -676,6 +744,9 @@ function normalize(o){
   if(Object.prototype.hasOwnProperty.call(LOCK_FORCES, e.lockState)) e.functionality = LOCK_FORCES[e.lockState];
   e.missingNone = o.missingNone === true || o.missingNone === "true" || o.missingNone === "yes" || o.missingNone === "1";
   if(e.missingNone) e.missingParts = "";
+  var hwRaw = o.hardwareState != null ? o.hardwareState : (o.hardware_state != null ? o.hardware_state : null);
+  if(hwRaw != null){ var hl = hwList({hardwareState: hwRaw}); if(hl.length) e.hardwareState = hl; else delete e.hardwareState; }
+  else delete e.hardwareState;
   e.startTime = fixDT(e.startTime); e.finishTime = fixDT(e.finishTime);
   return e;
 }
@@ -692,6 +763,7 @@ function readForm(){
   var d = {};
   FIELDS.forEach(function(f){ d[f] = $(f).value; });
   if(d.screenSize === "__other__") d.screenSize = $("screenSizeOther").value; /* typed size */
+  d.hardwareState = readHw();
   d.missingNone = $("missingNone").checked;
   d.editingId = editingId;
   return d;
@@ -711,6 +783,68 @@ function setScreenSize(v){
   else { $("screenSize").value = "__other__"; $("screenSizeOther").value = v; }
   syncScreenOther();
 }
+var hwSel = [];      /* selected preset values, "Normal", or "__other__" */
+var hwOtherOn = false;
+var funcAutoByHw = false;
+function hwChips(){ return Array.prototype.slice.call($("hwChips").querySelectorAll(".chip")); }
+function renderHw(){
+  hwChips().forEach(function(b){
+    var v = b.dataset.hw, on = hwSel.indexOf(v) >= 0;
+    b.className = "chip" + (on ? (v === "Normal" ? " on ok" : " on fault") : "");
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  $("hwOther").hidden = hwSel.indexOf("__other__") < 0;
+}
+/* value for saving: [] when nothing is selected (older entries left untouched) */
+function readHw(){
+  var out = [];
+  hwSel.forEach(function(v){
+    if(v === "__other__"){ var t = $("hwOther").value.trim(); if(t && t !== "Normal" && HW_FAULTS.indexOf(t) < 0 && out.indexOf(t) < 0) out.push(t); else if(!t) out.push("Other"); }
+    else if(out.indexOf(v) < 0) out.push(v);
+  });
+  return out;
+}
+function setHw(v, isNew){
+  var list = hwList({hardwareState: v});
+  hwSel = []; $("hwOther").value = "";
+  if(!list.length){ if(isNew && v == null) hwSel = ["Normal"]; }
+  else list.forEach(function(x){
+    if(x === "Normal" || HW_FAULTS.indexOf(x) >= 0){ if(hwSel.indexOf(x) < 0) hwSel.push(x); }
+    else { if(hwSel.indexOf("__other__") < 0) hwSel.push("__other__"); $("hwOther").value = $("hwOther").value ? $("hwOther").value + "; " + x : x; }
+  });
+  renderHw();
+}
+function applyHwFunc(){
+  if(forcedFunc()) return; /* lock state rule wins */
+  var fn = $("functionality");
+  var faults = hwSel.filter(function(x){ return x !== "Normal"; });
+  if(!faults.length) return;
+  if(hwSel.indexOf("Won't power on") >= 0){
+    if(fn.value !== "Dead"){ setSelect("functionality", "Dead"); funcAutoByHw = true; }
+  } else if(fn.value === "" || fn.value === "Fully functional"){
+    setSelect("functionality", "Partially functional"); funcAutoByHw = true;
+  }
+}
+function toggleHw(v){
+  var i = hwSel.indexOf(v);
+  if(v === "Normal"){
+    hwSel = ["Normal"]; /* Normal clears all faults */
+    $("hwOther").value = "";
+  } else {
+    hwSel = hwSel.filter(function(x){ return x !== "Normal"; });
+    if(i >= 0){ hwSel = hwSel.filter(function(x){ return x !== v; }); if(v === "__other__") $("hwOther").value = ""; }
+    else hwSel.push(v);
+    if(!hwSel.length) hwSel = ["Normal"]; /* all faults deselected: back to Normal */
+  }
+  renderHw();
+  applyHwFunc();
+  if(v === "__other__" && hwSel.indexOf("__other__") >= 0){ try { $("hwOther").focus(); } catch(e){} }
+  saveDraft();
+}
+$("hwChips").addEventListener("click", function(ev){
+  var b = ev.target && ev.target.closest ? ev.target.closest(".chip") : null;
+  if(b) try { toggleHw(b.dataset.hw); } catch(e){}
+});
 function setSelect(id, v){
   var s = $(id); v = v || "";
   /* keep values from older versions visible instead of silently dropping them */
@@ -726,6 +860,8 @@ function writeForm(d){
     else if(f==="screenSize") setScreenSize(d[f]);
     else $(f).value = d[f] || "";
   });
+  setHw(d.hardwareState, !d.editingId);
+  funcAutoByHw = false;
   $("missingNone").checked = !!d.missingNone;
   syncMissing();
   funcAutoByLock = false;
@@ -836,6 +972,7 @@ function onSave(ev){
       if(i>=0){
         FIELDS.forEach(function(f){ entries[i][f] = d[f].trim(); });
         entries[i].missingNone = d.missingNone; if(d.missingNone) entries[i].missingParts="";
+        if(d.hardwareState.length) entries[i].hardwareState = d.hardwareState; else delete entries[i].hardwareState;
         entries[i].updatedAt = now;
         wasEdit = true;
       }
@@ -845,6 +982,7 @@ function onSave(ev){
       var e = { id: uid(), createdAt: now, updatedAt: now };
       FIELDS.forEach(function(f){ e[f] = d[f].trim(); });
       e.missingNone = d.missingNone; if(d.missingNone) e.missingParts="";
+      if(d.hardwareState.length) e.hardwareState = d.hardwareState;
       entries.push(e);
     }
     save();
@@ -884,13 +1022,13 @@ function duplicateLast(){
   if(!entries.length){ showMsg("formMsg", "No saved entries to duplicate yet.", "err"); return; }
   var last = sorted()[0];
   var d = readForm();
-  var hasData = FIELDS.some(function(f){ return f!=="startTime" && d[f] && String(d[f]).trim(); }); /* start time is filled in automatically */
+  var hasData = FIELDS.some(function(f){ return f!=="startTime" && d[f] && String(d[f]).trim(); }) || d.missingNone || (d.hardwareState.length && !(d.hardwareState.length === 1 && d.hardwareState[0] === "Normal"));
   var doCopy = function(){
     writeForm({ company:last.company, productName:last.productName, model:last.model, screenSize:last.screenSize,
       appearance:last.appearance, functionality:last.functionality, lockState:last.lockState, finalGrade:last.finalGrade,
-      missingParts:last.missingParts, missingNone:last.missingNone, startTime:nowLocal(), editingId:null });
+      missingParts:last.missingParts, missingNone:last.missingNone, hardwareState: hwList(last), startTime:nowLocal(), editingId:null });
     saveDraft();
-    showMsg("formMsg", "Copied brand, product, model, grades, lock state and missing parts. Add the serial number. Times are filled in automatically.", "ok");
+    showMsg("formMsg", "Copied brand, product, model, grades, lock state, hardware state and missing parts. Add the serial number. Times are filled in automatically.", "ok");
     try { $("serial").focus(); } catch(e){}
   };
   if(hasData) askConfirm("Replace what is in the form with a copy of the last entry?", "Replace", doCopy);
@@ -899,7 +1037,7 @@ function duplicateLast(){
 
 function editEntry(id){
   var e = entries.find(function(x){ return x.id===id; }); if(!e) return;
-  var d = {}; FIELDS.forEach(function(f){ d[f]=e[f]; }); d.missingNone = e.missingNone; d.editingId = id;
+  var d = {}; FIELDS.forEach(function(f){ d[f]=e[f]; }); d.missingNone = e.missingNone; d.hardwareState = Array.isArray(e.hardwareState) ? e.hardwareState.slice() : undefined; d.editingId = id;
   writeForm(d); saveDraft();
   $("formMsg").className="msg";
   showView("new"); scrollTopNow();
@@ -915,7 +1053,7 @@ function cssEsc(s){ return String(s).replace(/["\\]/g, "\\$&"); }
 
 function normSerial(v){ return String(v==null ? "" : v).toLowerCase().replace(/[\s\-\u2010-\u2015]+/g, ""); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-function isProblem(e){ return e.lockState === "Locked" || e.lockState === "Account locked" || e.lockState === "PIN locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge" || e.functionality === "Unable to activate" || e.functionality === "Dead" || e.functionality === "No internet over Wi-Fi"; }
+function isProblem(e){ return hwFaults(e).length > 0 || e.lockState === "Locked" || e.lockState === "Account locked" || e.lockState === "PIN locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge" || e.functionality === "Unable to activate" || e.functionality === "Dead" || e.functionality === "No internet over Wi-Fi"; }
 function funcBadgeClass(e){
   if(e.functionality === "Dead" || e.functionality === "Unable to activate") return " bad";
   if(e.functionality === "No internet over Wi-Fi") return " warn";
@@ -1002,7 +1140,8 @@ function renderStats(){
   $("stGrades").querySelector("tbody").innerHTML = countTable(GRADES, function(e){ return e.finalGrade; }, src);
   $("stFuncs").querySelector("tbody").innerHTML = countTable(FUNCS, function(e){ return e.functionality; }, src);
   $("stLocks").querySelector("tbody").innerHTML = countTable(LOCKS, function(e){ return e.lockState; }, src);
-  Array.prototype.forEach.call($("stLocks").querySelectorAll("tbody td:first-child"), function(td){ if(td.textContent === "Locked") td.textContent = lockLabel("Locked"); });
+  Array.prototype.forEach.call($("stLocks").querySelectorAll("tbody tr"), function(tr){ var td = tr.querySelector("td"); if(!td) return; var v = tr.dataset.val; if(v === "Locked" || v === "Unable to power on" || v === "Unable to charge") td.textContent = lockLabel(v); });
+  $("stHw").querySelector("tbody").innerHTML = hwStatsRows(src);
 
   var b = {};
   src.forEach(function(e){ var k=(e.company||"").trim() || "(no brand)"; b[k]=(b[k]||0)+1; });
@@ -1014,7 +1153,7 @@ function renderAll(){ renderList(); renderStats(); renderBrands(); if(currentVie
 /* ---------- CSV / JSON ---------- */
 var CSV_COLS = [
   ["ID","id"],["Company","company"],["Product name","productName"],["Model","model"],["Screen size","screenSize"],["Serial number","serial"],
-  ["Appearance grade","appearance"],["lock_state","lockState"],["Functionality grade","functionality"],["Missing parts","missingParts"],["No missing parts","missingNone"],
+  ["Appearance grade","appearance"],["lock_state","lockState"],["Hardware state","hardwareState"],["Functionality grade","functionality"],["Missing parts","missingParts"],["No missing parts","missingNone"],
   ["Final grade","finalGrade"],["Test start time","startTime"],["Test finish time","finishTime"],["Duration (minutes)","__dur"],
   ["Notes / issues","notes"],["Created at","createdAt"],["Updated at","updatedAt"]
 ];
@@ -1029,6 +1168,7 @@ function toCSV(list){
     lines.push(CSV_COLS.map(function(c){
       if(c[1]==="__dur"){ var m = durationMin(e); return m===null?"":String(m); }
       if(c[1]==="missingNone") return e.missingNone ? "yes" : "no";
+      if(c[1]==="hardwareState") return csvCell(hwList(e).join("; "));
       var v = e[c[1]];
       if(c[1]==="startTime"||c[1]==="finishTime") v = v ? v.replace("T"," ") : "";
       return csvCell(v);
@@ -1057,6 +1197,7 @@ var HEADER_MAP = {
   "appearance grade":"appearance","appearance":"appearance","appearance grading":"appearance",
   "functionality grade":"functionality","functionality":"functionality","functionality grading":"functionality",
   "lock state":"lockState","lockstate":"lockState","lock":"lockState",
+  "hardware state":"hardwareState","hardwarestate":"hardwareState","hardware":"hardwareState",
   "missing parts":"missingParts",
   "no missing parts":"missingNone","missingnone":"missingNone","final grade":"finalGrade","final grading":"finalGrade",
   "test start time":"startTime","start time":"startTime","starttime":"startTime",
@@ -1105,7 +1246,11 @@ function mergeImport(list){
     if(Object.prototype.hasOwnProperty.call(LOCK_FORCES, e.lockState)) e.functionality = LOCK_FORCES[e.lockState];
     e.finalGrade = canon(e.finalGrade, GRADES, FINAL_ALIASES);
     var i = o.id ? entries.findIndex(function(x){ return x.id === e.id; }) : -1;
-    if(i>=0){ entries[i]=e; updated++; } else { entries.push(e); added++; }
+    if(i>=0){
+      /* a file without a Hardware state column keeps the saved hardware state */
+      if(o.hardwareState == null && o.hardware_state == null && Array.isArray(entries[i].hardwareState)) e.hardwareState = entries[i].hardwareState.slice();
+      entries[i]=e; updated++;
+    } else { entries.push(e); added++; }
   });
   save(); renderAll();
   return {added:added, updated:updated, skipped:skipped};
@@ -1163,6 +1308,7 @@ on("entryForm", "input", function(){ syncMissing(); updateDuration(); saveDraft(
 on("entryForm", "change", function(){ syncMissing(); updateDuration(); saveDraft(); });
 on("screenSize", "change", function(){ syncScreenOther(); if($("screenSize").value === "__other__"){ try { $("screenSizeOther").focus(); } catch(e){} } });
 on("missingNone", "change", syncMissing);
+on("hwOther", "input", saveDraft);
 on("lockState", "change", function(){ applyLockRule(true); saveDraft(); });
 on("startNow", "click", function(){ $("startTime").value = nowLocal(); updateDuration(); saveDraft(); });
 on("finishNow", "click", function(){ $("finishTime").value = nowLocal(); updateDuration(); saveDraft(); });
@@ -1170,7 +1316,7 @@ on("dupLast", "click", duplicateLast);
 on("confirmYes", "click", function(){ var cb = confirmCb; closeConfirm(); if(cb) cb(); });
 on("confirmNo", "click", closeConfirm);
 on("clearForm", "click", function(){
-  var d = readForm(); var has = FIELDS.some(function(f){ return d[f]; }) || d.missingNone;
+  var d = readForm(); var has = FIELDS.some(function(f){ return d[f]; }) || d.missingNone || (d.hardwareState.length && !(d.hardwareState.length === 1 && d.hardwareState[0] === "Normal"));
   if(has) askConfirm("Clear the form?", "Clear", resetForm);
   else resetForm();
 });
@@ -1219,10 +1365,11 @@ function statsText(){
     (statsScope === "today" ? "Tested today: " : "Total devices: ") + $("stTotal").textContent + "\n" +
     "Today: " + $("stToday").textContent + "\n" +
     "Avg test minutes: " + $("stAvg").textContent + "\n" +
-    "Problems (locked, tracked, can't charge, no Wi-Fi, can't activate or dead): " + $("stBad").textContent + "\n\n" +
+    "Problems (locked, tracked, hardware fault, can't charge, no Wi-Fi, can't activate or dead): " + $("stBad").textContent + "\n\n" +
     "By final grade:\n" + statsTableText("stGrades") + "\n\n" +
     "By functionality:\n" + statsTableText("stFuncs") + "\n\n" +
     "By lock state:\n" + statsTableText("stLocks") + "\n\n" +
+    "By hardware state:\n" + statsTableText("stHw") + "\n\n" +
     "By brand:\n" + statsTableText("stBrands");
 }
 function showStatsTextBox(text, note){
@@ -1384,7 +1531,7 @@ function renderFilterOptions(){
 function activeFilterCount(){
   var n = 0;
   if(dateMode !== "all") n++;
-  ["filterGrade","filterFunc","filterCompany","filterProduct","filterLock","filterScreen","filterProblem"].forEach(function(id){ if($(id) && $(id).value) n++; });
+  ["filterGrade","filterFunc","filterCompany","filterProduct","filterLock","filterScreen","filterProblem","filterHw"].forEach(function(id){ if($(id) && $(id).value) n++; });
   return n;
 }
 function updateFilterBadge(){
@@ -1393,7 +1540,7 @@ function updateFilterBadge(){
 }
 function clearFilters(){
   dateMode = "all"; $("filterDate").value = "";
-  ["filterGrade","filterFunc","filterCompany","filterProduct","filterLock","filterScreen","filterProblem"].forEach(function(id){ if($(id)) $(id).value = ""; });
+  ["filterGrade","filterFunc","filterCompany","filterProduct","filterLock","filterScreen","filterProblem","filterHw"].forEach(function(id){ if($(id)) $(id).value = ""; });
   $("search").value = "";
   syncDateButtons(); renderList();
 }
@@ -1402,7 +1549,7 @@ function clearFilters(){
 function filteredList(){
   var q = $("search").value.trim().toLowerCase();
   var fg = $("filterGrade").value, ff = $("filterFunc").value, fl = $("filterLock").value;
-  var fc = $("filterCompany").value, fp = $("filterProduct").value, fs = $("filterScreen").value, fpr = $("filterProblem").value;
+  var fc = $("filterCompany").value, fp = $("filterProduct").value, fs = $("filterScreen").value, fpr = $("filterProblem").value, fhw = $("filterHw").value;
   var today = todayStr(), wk = weekStartStr(), fd = $("filterDate").value;
   return sorted().filter(function(e){
     if(dateMode === "today" && entryDate(e) !== today) return false;
@@ -1415,8 +1562,16 @@ function filteredList(){
     if(fp && String(e.productName || e.model || "").trim().toLowerCase() !== fp.toLowerCase()) return false;
     if(fs === "__blank"){ if((e.screenSize||"").trim()) return false; } else if(fs && (e.screenSize||"").trim().toLowerCase() !== fs.toLowerCase()) return false;
     if(fpr === "problem" && !isProblem(e)) return false;
+    if(fhw){
+      var hl = hwList(e), hf = hwFaults(e);
+      if(fhw === "__blank"){ if(hl.length) return false; }
+      else if(fhw === "Normal"){ if(!hwIsNormal(e)) return false; }
+      else if(fhw === "__fault"){ if(!hf.length) return false; }
+      else if(fhw === "__other__"){ if(!hf.some(function(x){ return HW_FAULTS.indexOf(x) < 0; })) return false; }
+      else if(hl.indexOf(fhw) < 0) return false;
+    }
     if(!q) return true;
-    var hay = FIELDS.map(function(f){ return e[f]; }).concat(e.missingNone ? ["none"] : []).join(" ").toLowerCase();
+    var hay = FIELDS.map(function(f){ return e[f]; }).concat(e.missingNone ? ["none"] : []).concat(hwList(e)).join(" ").toLowerCase();
     var textOk = q.split(/\s+/).every(function(w){ return hay.indexOf(w) >= 0; });
     if(textOk) return true;
     var nq = normSerial(q);
@@ -1450,6 +1605,7 @@ function renderList(){
         '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
         '<span class="badge'+(lockBad?" bad":"")+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
         '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(e.functionality))+'</span>' +
+        hwFaults(e).map(function(x){ return '<span class="badge hwbad">'+esc(x)+'</span>'; }).join("") +
       '</div>' +
       '<div class="meta">'+esc(fmtDT(e.startTime || e.finishTime))+' \u00b7 '+esc(fmtDur(durationMin(e)))+'</div>' +
     '</button>';
@@ -1484,6 +1640,7 @@ function renderDetail(){
     ["Test finish", esc(fmtDT(e.finishTime))],
     ["Duration", esc(fmtDur(durationMin(e)))],
     ["Lock state", '<span class="badge'+(lockBad?" bad":"")+'">'+esc(dash(lockLabel(e.lockState)))+'</span>'],
+    ["Hardware state", hwList(e).length ? hwBadges(hwList(e), "hwbad") : "\u2014"],
     ["Appearance", esc(dash(e.appearance))],
     ["Functionality", '<span class="badge'+funcBadgeClass(e)+'">'+esc(dash(e.functionality))+'</span>'],
     ["Missing parts", esc(missing)],
@@ -1512,12 +1669,12 @@ on("detailEdit", "click", function(){
 on("detailDup", "click", function(){
   var last = findEntry(detailId); if(!last) return;
   var d = readForm();
-  var hasData = !editingId && (FIELDS.some(function(f){ return f!=="startTime" && d[f] && String(d[f]).trim(); }) || d.missingNone);
+  var hasData = !editingId && (FIELDS.some(function(f){ return f!=="startTime" && d[f] && String(d[f]).trim(); }) || d.missingNone || (d.hardwareState.length && !(d.hardwareState.length === 1 && d.hardwareState[0] === "Normal")));
   var doCopy = function(){
     beginNewEntry();
     writeForm({ company:last.company, productName:last.productName, model:last.model, screenSize:last.screenSize,
       appearance:last.appearance, functionality:last.functionality, lockState:last.lockState, finalGrade:last.finalGrade,
-      missingParts:last.missingParts, missingNone:last.missingNone, startTime:nowLocal(), editingId:null });
+      missingParts:last.missingParts, missingNone:last.missingNone, hardwareState: hwList(last), startTime:nowLocal(), editingId:null });
     saveDraft();
     showView("new"); scrollTopNow();
     showMsg("formMsg", "Copied this device's details. Add the serial number, then save.", "ok");
@@ -1552,7 +1709,7 @@ on("filterToggle", "click", function(){
 on("filterClear", "click", clearFilters);
 on("search", "input", renderList);
 on("search", "keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); try { $("search").blur(); } catch(e){} } });
-["filterGrade","filterFunc","filterCompany","filterProduct","filterLock","filterScreen","filterProblem"].forEach(function(id){ on(id, "change", renderList); });
+["filterGrade","filterFunc","filterCompany","filterProduct","filterLock","filterScreen","filterProblem","filterHw"].forEach(function(id){ on(id, "change", renderList); });
 Array.prototype.forEach.call(document.querySelectorAll("#datePreset button"), function(b){
   b.addEventListener("click", function(){
     dateMode = b.dataset.preset; $("filterDate").value = ""; syncDateButtons(); renderList();
@@ -1615,11 +1772,33 @@ function rowTap(tableId, kind){
       else if(kind === "func") set.filterFunc = v;
       else if(kind === "lock") set.filterLock = v;
       else if(kind === "brand") set.filterCompany = v;
+      else if(kind === "hw") set.filterHw = v;
       jumpToDevices(set);
     } catch(e){}
   });
 }
-rowTap("stGrades", "grade"); rowTap("stFuncs", "func"); rowTap("stLocks", "lock"); rowTap("stBrands", "brand");
+rowTap("stGrades", "grade"); rowTap("stFuncs", "func"); rowTap("stLocks", "lock"); rowTap("stBrands", "brand"); rowTap("stHw", "hw");
+/* hardware breakdown: each fault counts entries that include it */
+function hwStatsRows(src){
+  var rows = [], nNormal = 0, nFault = 0, nBlank = 0, other = 0, counts = {};
+  HW_FAULTS.forEach(function(f){ counts[f] = 0; });
+  src.forEach(function(e){
+    var hl = hwList(e);
+    if(!hl.length){ nBlank++; return; }
+    if(hwIsNormal(e)){ nNormal++; return; }
+    nFault++;
+    var custom = false;
+    hl.forEach(function(x){ if(HW_FAULTS.indexOf(x) >= 0) counts[x]++; else custom = true; });
+    if(custom) other++;
+  });
+  function row(label, n, val){ return '<tr class="tap" data-val="'+esc(val)+'"><td>'+esc(label)+'</td><td>'+n+'</td></tr>'; }
+  rows.push(row("Normal", nNormal, "Normal"));
+  rows.push(row("Any fault", nFault, "__fault"));
+  HW_FAULTS.forEach(function(f){ rows.push(row(f, counts[f], f)); });
+  rows.push(row("Other (custom)", other, "__other__"));
+  rows.push(row("Not set", nBlank, "__blank"));
+  return rows.join("");
+}
 
 /* ---------- startup (entries load asynchronously from IndexedDB) ---------- */
 var ready = false;
