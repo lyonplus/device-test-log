@@ -509,7 +509,7 @@ table.stats tr.tap:active{background:var(--chip)}
       <p class="note">Your entries are saved in this browser's local database (IndexedDB), only on this device. If you clear browser data or change phone, it can be lost. Please export a backup regularly.</p>
     </section>
   </div>
-  <footer>Device Test Log, for personal use at work.</footer>
+  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-17.4</footer>
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="Main">
@@ -900,9 +900,9 @@ function saveDraft(){ try { lsSet(DRAFT_KEY, JSON.stringify(readForm())); } catc
 function loadDraft(){ try { var r = lsGet(DRAFT_KEY); if(!r) return null; var d = JSON.parse(r); if(d && typeof d === "object"){ migrateLock(d); migrateUnableToCheck(d); } return d; } catch(e){ return null; } }
 function clearDraft(){ lsRemove(DRAFT_KEY); }
 
-/* Lock state Account locked / Locked: functionality = Unable to check; Unable to power on: functionality = Dead.
-   The dropdown is disabled while one of these is selected.
-   When leaving, re-enable it and clear it only if it was set by this rule. */
+/* Lock state Account locked / Locked: suggests functionality = Unable to check; Unable to power on: suggests Dead.
+   The dropdown always stays editable, so any value can be picked and saved.
+   When leaving, clear it only if it was set by this rule. */
 var funcAutoByLock = false;
 function forcedFunc(){
   var l = $("lockState").value;
@@ -915,22 +915,23 @@ function applyLockRule(leaving, keepExisting){
     if(keepExisting){
       /* older entry keeps its saved value (e.g. "Unable to activate") until the user changes Lock state */
       funcAutoByLock = (fn.value === forced);
-      fn.disabled = true;
       return;
     }
     if(fn.value !== forced) funcAutoByLock = true;
     setSelect("functionality", forced);
-    fn.disabled = true;
   } else {
     if(leaving && funcAutoByLock) fn.value = "";
     funcAutoByLock = false;
-    fn.disabled = false;
   }
 }
-function syncMissing(){
-  var none = $("missingNone").checked;
-  $("missingParts").disabled = none;
-  if(none) $("missingParts").value = "";
+function syncMissing(){ /* Missing parts is always editable */ }
+/* checking "None" clears Missing parts; typing in Missing parts unchecks "None" */
+function onMissingNoneChange(){
+  if($("missingNone").checked) $("missingParts").value = "";
+  saveDraft();
+}
+function onMissingPartsInput(){
+  if($("missingParts").value.trim() && $("missingNone").checked) $("missingNone").checked = false;
 }
 function updateDuration(){
   var m = durationMin({startTime:$("startTime").value, finishTime:$("finishTime").value});
@@ -1338,7 +1339,8 @@ on("entryForm", "keydown", function(ev){
 on("entryForm", "input", function(){ syncMissing(); updateDuration(); saveDraft(); });
 on("entryForm", "change", function(){ syncMissing(); updateDuration(); saveDraft(); });
 on("screenSize", "change", function(){ syncScreenOther(); if($("screenSize").value === "__other__"){ try { $("screenSizeOther").focus(); } catch(e){} } });
-on("missingNone", "change", syncMissing);
+on("missingNone", "change", onMissingNoneChange);
+on("missingParts", "input", onMissingPartsInput);
 on("hwOther", "input", saveDraft);
 on("lockState", "change", function(){ applyLockRule(true); saveDraft(); });
 on("startNow", "click", function(){ $("startTime").value = nowLocal(); updateDuration(); saveDraft(); });
