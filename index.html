@@ -310,10 +310,10 @@ table.stats tr.tap:active{background:var(--chip)}
           <option value="">-- choose --</option>
           <option>Fully functional</option>
           <option>Partially functional</option>
-          <option>No internet over Wi-Fi</option>
           <option>Unable to activate</option>
           <option>Unable to check</option>
           <option>Dead</option>
+          <option value="No internet over Wi-Fi">No internet over Wi-Fi (old)</option>
         </select>
       </div>
       <div class="field">
@@ -387,10 +387,10 @@ table.stats tr.tap:active{background:var(--chip)}
               <option value="">All functionality grades</option>
               <option>Fully functional</option>
               <option>Partially functional</option>
-              <option>No internet over Wi-Fi</option>
               <option>Unable to activate</option>
               <option>Unable to check</option>
               <option>Dead</option>
+              <option value="No internet over Wi-Fi">No internet over Wi-Fi (old)</option>
               <option value="__blank">Not set</option>
             </select>
           </div>
@@ -527,7 +527,8 @@ var KEY = "amDeviceTestLog.entries.v1";
 var DRAFT_KEY = "amDeviceTestLog.draft.v1";
 var GRADES = ["New","Open Box","Like New","Used","As Is"];
 var APPEAR = ["New","Like New","Normal","Scratch","Broken"];
-var FUNCS = ["Fully functional","Partially functional","No internet over Wi-Fi","Unable to activate","Unable to check","Dead"];
+var FUNCS = ["Fully functional","Partially functional","Unable to activate","Unable to check","Dead","No internet over Wi-Fi"]; /* last is an old value kept for existing entries */
+function funcLabel(v){ return v === "No internet over Wi-Fi" ? "No internet over Wi-Fi (old)" : v; }
 var LOCKS = ["Unlocked","Account locked","PIN locked","Tracked","Locked","Unable to power on","Unable to charge"]; /* last three are old values kept for existing entries */
 function lockLabel(v){
   if(v === "Locked") return "Locked (old, unspecified)";
@@ -1097,7 +1098,7 @@ function renderList(){
         '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
         '<span class="badge">Look: '+esc(e.appearance||"--")+'</span>' +
         '<span class="badge'+(lockBad?" bad":"")+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
-        '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(e.functionality))+'</span>' +
+        '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(funcLabel(e.functionality)))+'</span>' +
       '</div>' +
       '<div class="meta">Missing parts: '+esc(missing)+'</div>' +
       '<div class="meta">'+esc(fmtDT(e.startTime))+' to '+esc(e.finishTime ? fmtDT(e.finishTime).slice(-5) : "\u2014")+' &middot; '+esc(fmtDur(m))+'</div>' +
@@ -1139,6 +1140,7 @@ function renderStats(){
 
   $("stGrades").querySelector("tbody").innerHTML = countTable(GRADES, function(e){ return e.finalGrade; }, src);
   $("stFuncs").querySelector("tbody").innerHTML = countTable(FUNCS, function(e){ return e.functionality; }, src);
+  Array.prototype.forEach.call($("stFuncs").querySelectorAll("tbody tr"), function(tr){ var td = tr.querySelector("td"); if(td && tr.dataset.val === "No internet over Wi-Fi") td.textContent = funcLabel(tr.dataset.val); });
   $("stLocks").querySelector("tbody").innerHTML = countTable(LOCKS, function(e){ return e.lockState; }, src);
   Array.prototype.forEach.call($("stLocks").querySelectorAll("tbody tr"), function(tr){ var td = tr.querySelector("td"); if(!td) return; var v = tr.dataset.val; if(v === "Locked" || v === "Unable to power on" || v === "Unable to charge") td.textContent = lockLabel(v); });
   $("stHw").querySelector("tbody").innerHTML = hwStatsRows(src);
@@ -1604,7 +1606,7 @@ function renderList(){
       '<div class="badges">' +
         '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
         '<span class="badge'+(lockBad?" bad":"")+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
-        '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(e.functionality))+'</span>' +
+        '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(funcLabel(e.functionality)))+'</span>' +
         hwFaults(e).map(function(x){ return '<span class="badge hwbad">'+esc(x)+'</span>'; }).join("") +
       '</div>' +
       '<div class="meta">'+esc(fmtDT(e.startTime || e.finishTime))+' \u00b7 '+esc(fmtDur(durationMin(e)))+'</div>' +
@@ -1642,7 +1644,7 @@ function renderDetail(){
     ["Appearance", esc(dash(e.appearance))],
     ["Hardware state", hwList(e).length ? hwBadges(hwList(e), "hwbad") : "\u2014"],
     ["Lock state", '<span class="badge'+(lockBad?" bad":"")+'">'+esc(dash(lockLabel(e.lockState)))+'</span>'],
-    ["Functionality", '<span class="badge'+funcBadgeClass(e)+'">'+esc(dash(e.functionality))+'</span>'],
+    ["Functionality", '<span class="badge'+funcBadgeClass(e)+'">'+esc(dash(funcLabel(e.functionality)))+'</span>'],
     ["Missing parts", esc(missing)],
     ["Final grade", '<span class="badge">'+esc(e.finalGrade || "--")+'</span>'],
     ["Notes / issues", esc(dash(e.notes))]
