@@ -312,7 +312,6 @@ table.stats tr.tap:active{background:var(--chip)}
           <option>Partially functional</option>
           <option>Unable to check</option>
           <option>Dead</option>
-          <option value="Unable to activate">Unable to activate (old)</option>
           <option value="No internet over Wi-Fi">No internet over Wi-Fi (old)</option>
         </select>
       </div>
@@ -389,8 +388,7 @@ table.stats tr.tap:active{background:var(--chip)}
               <option>Partially functional</option>
               <option>Unable to check</option>
               <option>Dead</option>
-              <option value="Unable to activate">Unable to activate (old)</option>
-              <option value="No internet over Wi-Fi">No internet over Wi-Fi (old)</option>
+                  <option value="No internet over Wi-Fi">No internet over Wi-Fi (old)</option>
               <option value="__blank">Not set</option>
             </select>
           </div>
@@ -527,8 +525,8 @@ var KEY = "amDeviceTestLog.entries.v1";
 var DRAFT_KEY = "amDeviceTestLog.draft.v1";
 var GRADES = ["New","Open Box","Like New","Used","As Is"];
 var APPEAR = ["New","Like New","Normal","Scratch","Broken"];
-var FUNCS = ["Fully functional","Partially functional","Unable to check","Dead","Unable to activate","No internet over Wi-Fi"]; /* last two are old values kept for existing entries */
-function funcLabel(v){ return (v === "No internet over Wi-Fi" || v === "Unable to activate") ? v + " (old)" : v; }
+var FUNCS = ["Fully functional","Partially functional","Unable to check","Dead","No internet over Wi-Fi"]; /* last is an old value kept for existing entries */
+function funcLabel(v){ return v === "No internet over Wi-Fi" ? v + " (old)" : v; }
 var LOCKS = ["Unlocked","Account locked","PIN locked","Tracked","Locked","Unable to power on","Unable to charge"]; /* last three are old values kept for existing entries */
 function lockLabel(v){
   if(v === "Locked") return "Locked (old, unspecified)";
@@ -664,6 +662,18 @@ function dbWriteAll(list){
     } catch(e){ reject(e); }
   });
 }
+function dbPutSome(list){
+  return new Promise(function(resolve, reject){
+    try {
+      var tx = db.transaction(STORE, "readwrite");
+      var st = tx.objectStore(STORE);
+      list.forEach(function(e){ st.put(e); });
+      tx.oncomplete = function(){ resolve(); };
+      tx.onerror = function(){ reject(tx.error); };
+      tx.onabort = function(){ reject(tx.error || new Error("aborted")); };
+    } catch(e){ reject(e); }
+  });
+}
 function save(){
   if(!db || dbBlocked) return;
   var snapshot = entries.slice();
@@ -674,12 +684,22 @@ function save(){
 /* move entries saved by the old version (localStorage) into IndexedDB, once */
 function migrateOld(){
   var old = load();
+  old.forEach(function(e){ migrateUnableToCheck(e); });
   if(!old.length) return Promise.resolve(0);
   var ids = {};
   entries.forEach(function(e){ ids[e.id] = 1; });
   var moved = 0;
   old.forEach(function(e){ if(!ids[e.id]){ entries.push(e); ids[e.id] = 1; moved++; } });
   return dbWriteAll(entries).then(function(){ lsRemove(KEY); return moved; }).catch(function(){ return 0; });
+}
+/* requested migration: old functionality "Unable to activate" -> "Unable to check";
+   Account locked / Locked entries with no functionality -> "Unable to check". Idempotent. */
+function migrateUnableToCheck(e){
+  if(!e || typeof e !== "object") return false;
+  var f = String(e.functionality == null ? "" : e.functionality).trim().toLowerCase();
+  var locked = e.lockState === "Account locked" || e.lockState === "Locked";
+  if(f === "unable to activate" || (locked && f === "")){ e.functionality = "Unable to check"; return true; }
+  return false;
 }
 function initDB(){
   return openDB().then(function(d){
@@ -688,13 +708,18 @@ function initDB(){
     return dbGetAll().then(function(rows){
       rows = rows || [];
       entries = rows.map(normalize).filter(Boolean);
+      var utcIds = {};
+      entries.forEach(function(e){ if(migrateUnableToCheck(e)) utcIds[e.id] = 1; });
       var changed = rows.some(function(r){
         var m = entries.filter(function(e){ return r && e.id === String(r.id); })[0];
-        return m && ((r.lockState || "") !== m.lockState || (r.functionality || "") !== m.functionality);
+        return m && !utcIds[m.id] && ((r.lockState || "") !== m.lockState || (r.functionality || "") !== m.functionality);
       });
       if(migratePencil()) changed = true;
       return migrateOld().then(function(moved){
         if(changed && !moved) return dbWriteAll(entries).catch(function(){});
+        /* write back only the migrated entries, exactly as stored apart from functionality */
+        var put = rows.filter(function(r){ return r && utcIds[String(r.id)]; }).map(function(r){ var c = JSON.parse(JSON.stringify(r)); c.functionality = "Unable to check"; return c; });
+        if(put.length && !moved) return dbPutSome(put).catch(function(){});
       });
     }).catch(function(){ dbBlocked = true; db = null; entries = load(); });
   });
@@ -872,7 +897,7 @@ function writeForm(d){
   updateDuration();
 }
 function saveDraft(){ try { lsSet(DRAFT_KEY, JSON.stringify(readForm())); } catch(e){} }
-function loadDraft(){ try { var r = lsGet(DRAFT_KEY); if(!r) return null; var d = JSON.parse(r); if(d && typeof d === "object") migrateLock(d); return d; } catch(e){ return null; } }
+function loadDraft(){ try { var r = lsGet(DRAFT_KEY); if(!r) return null; var d = JSON.parse(r); if(d && typeof d === "object"){ migrateLock(d); migrateUnableToCheck(d); } return d; } catch(e){ return null; } }
 function clearDraft(){ lsRemove(DRAFT_KEY); }
 
 /* Lock state Account locked / Locked: functionality = Unable to check; Unable to power on: functionality = Dead.
@@ -1145,7 +1170,7 @@ function renderStats(){
 
   $("stGrades").querySelector("tbody").innerHTML = countTable(GRADES, function(e){ return e.finalGrade; }, src);
   $("stFuncs").querySelector("tbody").innerHTML = countTable(FUNCS, function(e){ return e.functionality; }, src);
-  Array.prototype.forEach.call($("stFuncs").querySelectorAll("tbody tr"), function(tr){ var td = tr.querySelector("td"); if(td && (tr.dataset.val === "No internet over Wi-Fi" || tr.dataset.val === "Unable to activate")) td.textContent = funcLabel(tr.dataset.val); });
+  Array.prototype.forEach.call($("stFuncs").querySelectorAll("tbody tr"), function(tr){ var td = tr.querySelector("td"); if(td && tr.dataset.val === "No internet over Wi-Fi") td.textContent = funcLabel(tr.dataset.val); });
   $("stLocks").querySelector("tbody").innerHTML = countTable(LOCKS, function(e){ return e.lockState; }, src);
   Array.prototype.forEach.call($("stLocks").querySelectorAll("tbody tr"), function(tr){ var td = tr.querySelector("td"); if(!td) return; var v = tr.dataset.val; if(v === "Locked" || v === "Unable to power on" || v === "Unable to charge") td.textContent = lockLabel(v); });
   $("stHw").querySelector("tbody").innerHTML = hwStatsRows(src);
@@ -1221,7 +1246,7 @@ function canon(v, list, aliases){
   return String(v).trim();
 }
 var APPEAR_ALIASES = {"scratched":"Scratch","scratches":"Scratch","broken ":"Broken","damaged":"Broken"};
-var FUNC_ALIASES = {"fully working":"Fully functional","working":"Fully functional","functional":"Fully functional",
+var FUNC_ALIASES = {"unable to activate":"Unable to check","fully working":"Fully functional","working":"Fully functional","functional":"Fully functional",
   "partially working":"Partially functional","minor issue":"Partially functional","major issue":"Partially functional",
   "not working":"Dead",
   "unable to use wifi":"No internet over Wi-Fi","unable to through wifi":"No internet over Wi-Fi","no internet via wi-fi":"No internet over Wi-Fi",
