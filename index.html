@@ -299,6 +299,7 @@ table.stats tr.tap:active{background:var(--chip)}
           <option value="Account locked">Account locked</option>
           <option value="PIN locked">PIN locked</option>
           <option value="Tracked">Tracked</option>
+          <option value="Unable to check">Unable to check</option>
           <option value="Locked">Locked (old, unspecified)</option>
           <option value="Unable to power on">Unable to power on (old)</option>
           <option value="Unable to charge">Unable to charge (old)</option>
@@ -424,6 +425,7 @@ table.stats tr.tap:active{background:var(--chip)}
               <option value="Account locked">Account locked</option>
               <option value="PIN locked">PIN locked</option>
               <option value="Tracked">Tracked</option>
+              <option value="Unable to check">Unable to check</option>
               <option value="Locked">Locked (old, unspecified)</option>
               <option value="Unable to power on">Unable to power on (old)</option>
               <option value="Unable to charge">Unable to charge (old)</option>
@@ -509,7 +511,7 @@ table.stats tr.tap:active{background:var(--chip)}
       <p class="note">Your entries are saved in this browser's local database (IndexedDB), only on this device. If you clear browser data or change phone, it can be lost. Please export a backup regularly.</p>
     </section>
   </div>
-  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-17.4</footer>
+  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-17.5</footer>
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="Main">
@@ -527,7 +529,7 @@ var GRADES = ["New","Open Box","Like New","Used","As Is"];
 var APPEAR = ["New","Like New","Normal","Scratch","Broken"];
 var FUNCS = ["Fully functional","Partially functional","Unable to check","Dead","No internet over Wi-Fi"]; /* last is an old value kept for existing entries */
 function funcLabel(v){ return v === "No internet over Wi-Fi" ? v + " (old)" : v; }
-var LOCKS = ["Unlocked","Account locked","PIN locked","Tracked","Locked","Unable to power on","Unable to charge"]; /* last three are old values kept for existing entries */
+var LOCKS = ["Unlocked","Account locked","PIN locked","Tracked","Unable to check","Locked","Unable to power on","Unable to charge"]; /* last three are old values kept for existing entries */
 function lockLabel(v){
   if(v === "Locked") return "Locked (old, unspecified)";
   if(v === "Unable to power on") return "Unable to power on (old)";
@@ -1121,6 +1123,7 @@ function renderList(){
     var m = durationMin(e);
     var missing = e.missingNone ? "None" : dash(e.missingParts);
     var lockBad = e.lockState === "Locked" || e.lockState === "Account locked" || e.lockState === "PIN locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge";
+    var lockCls = lockBad ? " bad" : (e.lockState === "Unable to check" ? " warn" : "");
     var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
     return '<div class="entry" data-id="'+esc(e.id)+'">' +
       '<div class="title">'+esc(name)+'</div>' +
@@ -1128,7 +1131,7 @@ function renderList(){
       '<div class="badges">' +
         '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
         '<span class="badge">Look: '+esc(e.appearance||"--")+'</span>' +
-        '<span class="badge'+(lockBad?" bad":"")+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
+        '<span class="badge'+lockCls+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
         '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(funcLabel(e.functionality)))+'</span>' +
       '</div>' +
       '<div class="meta">Missing parts: '+esc(missing)+'</div>' +
@@ -1629,6 +1632,7 @@ function renderList(){
   if(!list.length){ box.innerHTML = '<p class="empty">No devices match.</p>'; return; }
   box.innerHTML = list.map(function(e){
     var lockBad = e.lockState === "Locked" || e.lockState === "Account locked" || e.lockState === "PIN locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge";
+    var lockCls = lockBad ? " bad" : (e.lockState === "Unable to check" ? " warn" : "");
     var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
     var sub = "Model: " + dash(e.model) + " \u00b7 S/N: " + dash(e.serial) + (e.screenSize ? " \u00b7 Screen: " + e.screenSize : "");
     return '<button type="button" class="dcard" data-open="'+esc(e.id)+'">' +
@@ -1636,7 +1640,7 @@ function renderList(){
       '<div class="meta">'+esc(sub)+'</div>' +
       '<div class="badges">' +
         '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
-        '<span class="badge'+(lockBad?" bad":"")+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
+        '<span class="badge'+lockCls+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
         '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(funcLabel(e.functionality)))+'</span>' +
         hwFaults(e).map(function(x){ return '<span class="badge hwbad">'+esc(x)+'</span>'; }).join("") +
       '</div>' +
@@ -1660,6 +1664,7 @@ function renderDetail(){
   var box = $("detailBody");
   if(!e){ box.innerHTML = '<p class="empty">This entry no longer exists.</p>'; return; }
   var lockBad = e.lockState === "Locked" || e.lockState === "Account locked" || e.lockState === "PIN locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge";
+    var lockCls = lockBad ? " bad" : (e.lockState === "Unable to check" ? " warn" : "");
   var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
   var missing = e.missingNone ? "None" : dash(e.missingParts);
   var rows = [
@@ -1674,7 +1679,7 @@ function renderDetail(){
     ["Duration", esc(fmtDur(durationMin(e)))],
     ["Appearance", esc(dash(e.appearance))],
     ["Hardware state", hwList(e).length ? hwBadges(hwList(e), "hwbad") : "\u2014"],
-    ["Lock state", '<span class="badge'+(lockBad?" bad":"")+'">'+esc(dash(lockLabel(e.lockState)))+'</span>'],
+    ["Lock state", '<span class="badge'+lockCls+'">'+esc(dash(lockLabel(e.lockState)))+'</span>'],
     ["Functionality", '<span class="badge'+funcBadgeClass(e)+'">'+esc(dash(funcLabel(e.functionality)))+'</span>'],
     ["Missing parts", esc(missing)],
     ["Final grade", '<span class="badge">'+esc(e.finalGrade || "--")+'</span>'],
