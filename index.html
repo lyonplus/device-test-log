@@ -310,9 +310,9 @@ table.stats tr.tap:active{background:var(--chip)}
           <option value="">-- choose --</option>
           <option>Fully functional</option>
           <option>Partially functional</option>
-          <option>Unable to activate</option>
           <option>Unable to check</option>
           <option>Dead</option>
+          <option value="Unable to activate">Unable to activate (old)</option>
           <option value="No internet over Wi-Fi">No internet over Wi-Fi (old)</option>
         </select>
       </div>
@@ -387,9 +387,9 @@ table.stats tr.tap:active{background:var(--chip)}
               <option value="">All functionality grades</option>
               <option>Fully functional</option>
               <option>Partially functional</option>
-              <option>Unable to activate</option>
               <option>Unable to check</option>
               <option>Dead</option>
+              <option value="Unable to activate">Unable to activate (old)</option>
               <option value="No internet over Wi-Fi">No internet over Wi-Fi (old)</option>
               <option value="__blank">Not set</option>
             </select>
@@ -527,8 +527,8 @@ var KEY = "amDeviceTestLog.entries.v1";
 var DRAFT_KEY = "amDeviceTestLog.draft.v1";
 var GRADES = ["New","Open Box","Like New","Used","As Is"];
 var APPEAR = ["New","Like New","Normal","Scratch","Broken"];
-var FUNCS = ["Fully functional","Partially functional","Unable to activate","Unable to check","Dead","No internet over Wi-Fi"]; /* last is an old value kept for existing entries */
-function funcLabel(v){ return v === "No internet over Wi-Fi" ? "No internet over Wi-Fi (old)" : v; }
+var FUNCS = ["Fully functional","Partially functional","Unable to check","Dead","Unable to activate","No internet over Wi-Fi"]; /* last two are old values kept for existing entries */
+function funcLabel(v){ return (v === "No internet over Wi-Fi" || v === "Unable to activate") ? v + " (old)" : v; }
 var LOCKS = ["Unlocked","Account locked","PIN locked","Tracked","Locked","Unable to power on","Unable to charge"]; /* last three are old values kept for existing entries */
 function lockLabel(v){
   if(v === "Locked") return "Locked (old, unspecified)";
@@ -551,7 +551,7 @@ function hwFaults(e){ return hwList(e).filter(function(x){ return x !== "Normal"
 function hwIsNormal(e){ var h = hwList(e); return h.length === 1 && h[0] === "Normal"; }
 function hwBadges(list, cls){ return '<span class="hwbadges">' + list.map(function(x){ return '<span class="badge '+(x === "Normal" ? "hwok" : cls)+'">'+esc(x)+'</span>'; }).join("") + '</span>'; }
 /* lock states that force a functionality and disable the dropdown */
-var LOCK_FORCES = {"Locked":"Unable to activate","Account locked":"Unable to activate","Unable to power on":"Dead"}; /* PIN locked: functionality stays editable */
+var LOCK_FORCES = {"Locked":"Unable to check","Account locked":"Unable to check","Unable to power on":"Dead"}; /* PIN locked: functionality stays editable */
 var FIELDS = ["company","productName","model","serial","screenSize","appearance","functionality","lockState","missingParts","finalGrade","startTime","finishTime","notes"];
 var $ = function(id){ return document.getElementById(id); };
 var entries = [];
@@ -732,7 +732,7 @@ function migrateLock(e){
     e.functionality = "";
   }
   if(e.lockState == null) e.lockState = "";
-  if(Object.prototype.hasOwnProperty.call(LOCK_FORCES, e.lockState)) e.functionality = LOCK_FORCES[e.lockState];
+  /* no rewrite of stored functionality on load (keeps older entries exactly as saved) */
   return e;
 }
 function normalize(o){
@@ -742,7 +742,6 @@ function normalize(o){
   FIELDS.forEach(function(f){ e[f] = o[f]==null ? "" : String(o[f]).trim(); });
   migrateLock(e);
   e.lockState = canonLock(e.lockState);
-  if(Object.prototype.hasOwnProperty.call(LOCK_FORCES, e.lockState)) e.functionality = LOCK_FORCES[e.lockState];
   e.missingNone = o.missingNone === true || o.missingNone === "true" || o.missingNone === "yes" || o.missingNone === "1";
   if(e.missingNone) e.missingParts = "";
   var hwRaw = o.hardwareState != null ? o.hardwareState : (o.hardware_state != null ? o.hardware_state : null);
@@ -866,7 +865,7 @@ function writeForm(d){
   $("missingNone").checked = !!d.missingNone;
   syncMissing();
   funcAutoByLock = false;
-  applyLockRule(false);
+  applyLockRule(false, true); /* loading a form/entry: keep its saved functionality */
   if(forcedFunc()) funcAutoByLock = true; /* loaded with a forcing lock state: treat as set by the rule */
   editingId = d.editingId || null;
   updateEditUI();
@@ -876,7 +875,7 @@ function saveDraft(){ try { lsSet(DRAFT_KEY, JSON.stringify(readForm())); } catc
 function loadDraft(){ try { var r = lsGet(DRAFT_KEY); if(!r) return null; var d = JSON.parse(r); if(d && typeof d === "object") migrateLock(d); return d; } catch(e){ return null; } }
 function clearDraft(){ lsRemove(DRAFT_KEY); }
 
-/* Lock state Locked: functionality = Unable to activate; Unable to power on: functionality = Dead.
+/* Lock state Account locked / Locked: functionality = Unable to check; Unable to power on: functionality = Dead.
    The dropdown is disabled while one of these is selected.
    When leaving, re-enable it and clear it only if it was set by this rule. */
 var funcAutoByLock = false;
@@ -884,10 +883,16 @@ function forcedFunc(){
   var l = $("lockState").value;
   return Object.prototype.hasOwnProperty.call(LOCK_FORCES, l) ? LOCK_FORCES[l] : "";
 }
-function applyLockRule(leaving){
+function applyLockRule(leaving, keepExisting){
   var fn = $("functionality");
   var forced = forcedFunc();
   if(forced){
+    if(keepExisting){
+      /* older entry keeps its saved value (e.g. "Unable to activate") until the user changes Lock state */
+      funcAutoByLock = (fn.value === forced);
+      fn.disabled = true;
+      return;
+    }
     if(fn.value !== forced) funcAutoByLock = true;
     setSelect("functionality", forced);
     fn.disabled = true;
@@ -1140,7 +1145,7 @@ function renderStats(){
 
   $("stGrades").querySelector("tbody").innerHTML = countTable(GRADES, function(e){ return e.finalGrade; }, src);
   $("stFuncs").querySelector("tbody").innerHTML = countTable(FUNCS, function(e){ return e.functionality; }, src);
-  Array.prototype.forEach.call($("stFuncs").querySelectorAll("tbody tr"), function(tr){ var td = tr.querySelector("td"); if(td && tr.dataset.val === "No internet over Wi-Fi") td.textContent = funcLabel(tr.dataset.val); });
+  Array.prototype.forEach.call($("stFuncs").querySelectorAll("tbody tr"), function(tr){ var td = tr.querySelector("td"); if(td && (tr.dataset.val === "No internet over Wi-Fi" || tr.dataset.val === "Unable to activate")) td.textContent = funcLabel(tr.dataset.val); });
   $("stLocks").querySelector("tbody").innerHTML = countTable(LOCKS, function(e){ return e.lockState; }, src);
   Array.prototype.forEach.call($("stLocks").querySelectorAll("tbody tr"), function(tr){ var td = tr.querySelector("td"); if(!td) return; var v = tr.dataset.val; if(v === "Locked" || v === "Unable to power on" || v === "Unable to charge") td.textContent = lockLabel(v); });
   $("stHw").querySelector("tbody").innerHTML = hwStatsRows(src);
@@ -1245,7 +1250,6 @@ function mergeImport(list){
     migrateLock(e);
     e.functionality = canon(e.functionality, FUNCS, FUNC_ALIASES);
     e.lockState = canon(e.lockState, LOCKS, LOCK_ALIASES);
-    if(Object.prototype.hasOwnProperty.call(LOCK_FORCES, e.lockState)) e.functionality = LOCK_FORCES[e.lockState];
     e.finalGrade = canon(e.finalGrade, GRADES, FINAL_ALIASES);
     var i = o.id ? entries.findIndex(function(x){ return x.id === e.id; }) : -1;
     if(i>=0){
