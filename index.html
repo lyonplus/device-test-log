@@ -262,8 +262,7 @@ table.stats tr.tap:active{background:var(--chip)}
           <input type="text" id="screenSizeOther" placeholder="Type size, e.g. 7.2&quot; or 36mm" aria-label="Other screen size" style="margin-top:8px" hidden>
         </div>
       </div>
-      <div class="row two">
-        <div class="field">
+      <div class="field">
           <label for="appearance">Appearance grade</label>
           <select id="appearance">
             <option value="">-- choose --</option>
@@ -273,20 +272,6 @@ table.stats tr.tap:active{background:var(--chip)}
             <option>Scratch</option>
             <option>Broken</option>
           </select>
-        </div>
-        <div class="field">
-          <label for="lockState">Lock state <span class="hint">(required)</span></label>
-          <select id="lockState">
-            <option value="">-- choose --</option>
-            <option value="Unlocked">Unlocked</option>
-            <option value="Account locked">Account locked</option>
-            <option value="PIN locked">PIN locked</option>
-            <option value="Tracked">Tracked</option>
-            <option value="Locked">Locked (old, unspecified)</option>
-            <option value="Unable to power on">Unable to power on (old)</option>
-            <option value="Unable to charge">Unable to charge (old)</option>
-          </select>
-        </div>
       </div>
       <div class="field" id="hwField">
         <label id="hwLabel">Hardware state <span class="hint">(tap all that apply)</span></label>
@@ -305,6 +290,19 @@ table.stats tr.tap:active{background:var(--chip)}
           <button type="button" class="chip" data-hw="__other__" aria-pressed="false">Other...</button>
         </div>
         <input type="text" id="hwOther" placeholder="Type fault, e.g. Stuck CD slot" aria-label="Other hardware fault" hidden>
+      </div>
+      <div class="field">
+        <label for="lockState">Lock state <span class="hint">(required)</span></label>
+        <select id="lockState">
+          <option value="">-- choose --</option>
+          <option value="Unlocked">Unlocked</option>
+          <option value="Account locked">Account locked</option>
+          <option value="PIN locked">PIN locked</option>
+          <option value="Tracked">Tracked</option>
+          <option value="Locked">Locked (old, unspecified)</option>
+          <option value="Unable to power on">Unable to power on (old)</option>
+          <option value="Unable to charge">Unable to charge (old)</option>
+        </select>
       </div>
       <div class="field">
         <label for="functionality">Functionality grade</label>
@@ -399,25 +397,6 @@ table.stats tr.tap:active{background:var(--chip)}
           <div class="field"><label for="filterCompany" class="hint">Company / brand</label><select id="filterCompany"><option value="">All companies</option></select></div>
           <div class="field"><label for="filterProduct" class="hint">Product</label><select id="filterProduct"><option value="">All products</option></select></div>
         </div>
-        <div class="row two">
-          <div class="field"><label for="filterLock" class="hint">Lock state</label>
-            <select id="filterLock">
-              <option value="">Any lock state</option>
-              <option value="Unlocked">Unlocked</option>
-              <option value="Account locked">Account locked</option>
-              <option value="PIN locked">PIN locked</option>
-              <option value="Tracked">Tracked</option>
-              <option value="Locked">Locked (old, unspecified)</option>
-              <option value="Unable to power on">Unable to power on (old)</option>
-              <option value="Unable to charge">Unable to charge (old)</option>
-              <option value="__blank">Not set</option>
-            </select>
-          </div>
-          <div class="field"><label for="filterScreen" class="hint">Screen size</label><select id="filterScreen"><option value="">All screen sizes</option></select></div>
-        </div>
-        <div class="field"><label for="filterProblem" class="hint">Problems</label>
-          <select id="filterProblem"><option value="">All devices</option><option value="problem">Only problems (locked, tracked, hardware fault, can't charge, no Wi-Fi, can't activate or dead)</option></select>
-        </div>
         <div class="field"><label for="filterHw" class="hint">Hardware state</label>
           <select id="filterHw">
             <option value="">Any hardware state</option>
@@ -436,6 +415,25 @@ table.stats tr.tap:active{background:var(--chip)}
             <option value="__other__">Other (custom)</option>
             <option value="__blank">Not set</option>
           </select>
+        </div>
+        <div class="row two">
+          <div class="field"><label for="filterLock" class="hint">Lock state</label>
+            <select id="filterLock">
+              <option value="">Any lock state</option>
+              <option value="Unlocked">Unlocked</option>
+              <option value="Account locked">Account locked</option>
+              <option value="PIN locked">PIN locked</option>
+              <option value="Tracked">Tracked</option>
+              <option value="Locked">Locked (old, unspecified)</option>
+              <option value="Unable to power on">Unable to power on (old)</option>
+              <option value="Unable to charge">Unable to charge (old)</option>
+              <option value="__blank">Not set</option>
+            </select>
+          </div>
+          <div class="field"><label for="filterScreen" class="hint">Screen size</label><select id="filterScreen"><option value="">All screen sizes</option></select></div>
+        </div>
+        <div class="field"><label for="filterProblem" class="hint">Problems</label>
+          <select id="filterProblem"><option value="">All devices</option><option value="problem">Only problems (locked, tracked, hardware fault, can't charge, no Wi-Fi, can't activate or dead)</option></select>
         </div>
       </div>
       <div class="listhead">
@@ -1639,9 +1637,9 @@ function renderDetail(){
     ["Test start", esc(fmtDT(e.startTime))],
     ["Test finish", esc(fmtDT(e.finishTime))],
     ["Duration", esc(fmtDur(durationMin(e)))],
-    ["Lock state", '<span class="badge'+(lockBad?" bad":"")+'">'+esc(dash(lockLabel(e.lockState)))+'</span>'],
-    ["Hardware state", hwList(e).length ? hwBadges(hwList(e), "hwbad") : "\u2014"],
     ["Appearance", esc(dash(e.appearance))],
+    ["Hardware state", hwList(e).length ? hwBadges(hwList(e), "hwbad") : "\u2014"],
+    ["Lock state", '<span class="badge'+(lockBad?" bad":"")+'">'+esc(dash(lockLabel(e.lockState)))+'</span>'],
     ["Functionality", '<span class="badge'+funcBadgeClass(e)+'">'+esc(dash(e.functionality))+'</span>'],
     ["Missing parts", esc(missing)],
     ["Final grade", '<span class="badge">'+esc(e.finalGrade || "--")+'</span>'],
