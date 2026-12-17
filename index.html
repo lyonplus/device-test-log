@@ -102,19 +102,66 @@ table.stats td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 #copyText{min-height:160px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;white-space:pre}
 footer{font-size:.85rem;color:var(--muted);text-align:center;margin-top:8px}
 noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;font-weight:600}
+
+/* ---------- 4-view layout ---------- */
+main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.topbar{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.topbar h1{margin:4px 0 8px}
+.view[hidden]{display:none !important}
+[hidden]{display:none !important}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:var(--card);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+.tabbar button{flex:1 1 0;min-height:58px;border:0;border-radius:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;gap:2px;font-size:.8rem;font-weight:600;padding:6px 4px}
+.tabbar button .ic{font-size:1.35rem;line-height:1.1}
+.tabbar button.active{color:var(--primary)}
+.tabbar button:active{transform:none;opacity:.7}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:60;max-width:736px;margin:0 auto;display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok);border-radius:12px;padding:8px 10px 8px 14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.toast.show{display:flex}
+.toast button{min-height:40px;padding:6px 14px}
+.toast .x{min-width:40px;padding:6px 10px;border:0;background:transparent;color:var(--ok);font-size:1.2rem}
+.toast .grp{display:flex;gap:4px}
+input[type=date]{width:100%;min-height:48px;padding:10px 12px;font-size:16px;border:1px solid var(--border);border-radius:10px;background:var(--input-bg);color:var(--text);font-family:inherit}
+.filterhead{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.filterhead button{flex:1 1 auto}
+.filterhead button.small{flex:0 0 auto}
+#filterPanel{display:none;border:1px solid var(--border);border-radius:10px;padding:12px 12px 0;margin-bottom:12px;background:var(--chip)}
+#filterPanel.show{display:block}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-height:42px;padding:6px 10px;font-size:.95rem}
+.seg button.on{background:var(--primary);color:var(--primary-text);border-color:var(--primary)}
+.listhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.listhead .cnt{font-weight:600}
+.dcard{display:block;width:100%;text-align:left;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--card);color:var(--text);font-weight:400;min-height:0}
+.dcard .title{font-weight:700;font-size:1.02rem;display:flex;justify-content:space-between;gap:8px}
+.dcard .title .chev{color:var(--muted);font-weight:400}
+.dcard .meta{color:var(--muted);font-size:.9rem}
+.detailbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.detailbar h2{margin:0}
+.kv{display:grid;grid-template-columns:minmax(110px,38%) 1fr;gap:0;margin:0}
+.kv dt{color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--border)}
+.kv dd{margin:0;padding:8px 6px;border-bottom:1px solid var(--border);font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+.kv dt:last-of-type,.kv dd:last-of-type{border-bottom:0}
+.detailactions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.detailactions button{flex:1 1 30%}
+table.stats tr.tap{cursor:pointer}
+table.stats tr.tap td:first-child{color:var(--primary)}
+table.stats tr.tap:active{background:var(--chip)}
+.stat.tap{cursor:pointer}
+.stat.tap .n{color:var(--primary)}
+.statnote{font-size:.82rem;color:var(--muted);margin:-4px 0 8px}
 </style>
 </head>
 <body>
 <main>
-  <h1>Device Test Log</h1>
+  <div class="topbar"><h1>Device Test Log</h1></div>
   <noscript><div>JavaScript is turned off here, so saving will not work. Please open this file in Chrome or Safari.</div></noscript>
+  <div class="confirmbox" id="confirmBox" role="alertdialog"><p id="confirmText"></p><div class="actions"><button type="button" id="confirmYes">Yes</button><button type="button" id="confirmNo">Cancel</button></div></div>
   <div class="warn" id="storageWarn" role="alert">Storage is blocked here. Entries won't be saved after you close this page. Open the file in Chrome or Safari, or export CSV before leaving.</div>
-  <p class="note">Your entries are saved in this browser's local database (IndexedDB), only on this device. If you clear browser data or change phone, it can be lost. Please export a backup regularly.</p>
 
+  <!-- ===== New ===== -->
+  <div class="view" id="viewNew">
   <section class="card" id="formCard">
     <h2 id="formTitle">New entry</h2>
-    <div class="editbanner" id="editBanner"><span>Editing a saved entry</span><button type="button" class="small" id="cancelEdit">Cancel edit</button></div>
-    <div class="confirmbox" id="confirmBox" role="alertdialog"><p id="confirmText"></p><div class="actions"><button type="button" id="confirmYes">Yes</button><button type="button" id="confirmNo">Cancel</button></div></div>
+    <div class="editbanner" id="editBanner"><span>Editing entry</span><button type="button" class="small" id="cancelEdit">Cancel</button></div>
     <div class="msg" id="formMsg" role="alert"></div>
     <form id="entryForm" novalidate autocomplete="off">
       <div class="actions" style="margin:0 0 12px"><button type="button" id="dupLast">Duplicate last</button></div>
@@ -274,96 +321,155 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
         <button type="button" id="clearForm">Clear form</button>
       </div>
     </form>
-  </section>
+  </div>
 
-  <section class="card">
-    <h2>Stats</h2>
-    <div class="statgrid">
-      <div class="stat"><div class="n" id="stTotal">0</div><div class="l">Total devices</div></div>
-      <div class="stat"><div class="n" id="stToday">0</div><div class="l">Today</div></div>
-      <div class="stat"><div class="n" id="stAvg">--</div><div class="l">Avg test minutes</div></div>
-      <div class="stat"><div class="n" id="stBad">--</div><div class="l">Locked, tracked, can't charge, no Wi-Fi, can't activate or dead</div></div>
-    </div>
-    <div class="cols">
-      <div><h3>By final grade</h3><table class="stats" id="stGrades"><tbody></tbody></table></div>
-      <div><h3>By functionality</h3><table class="stats" id="stFuncs"><tbody></tbody></table></div>
-      <div><h3>By lock state</h3><table class="stats" id="stLocks"><tbody></tbody></table></div>
-      <div><h3>By brand</h3><table class="stats" id="stBrands"><tbody></tbody></table></div>
-    </div>
-    <div style="margin-top:14px"><button type="button" id="shareStats">Share stats</button></div>
-    <div class="msg" id="statsMsg" style="margin-top:10px"></div>
-    <div id="statsTextBox">
-      <p class="note" id="statsTextNote">Copy the text below.</p>
-      <textarea id="statsText" readonly></textarea>
-      <div class="actions"><button type="button" id="statsTextClose">Close</button></div>
-    </div>
-  </section>
+  <!-- ===== Devices ===== -->
+  <div class="view" id="viewDevices" hidden>
+    <section class="card">
+      <h2>Devices</h2>
+      <div class="field"><input type="search" id="search" placeholder="Search serial, model, product, brand, screen size, notes..." aria-label="Search devices" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="filterhead">
+        <button type="button" id="filterToggle" aria-expanded="false" aria-controls="filterPanel">Filters</button>
+        <button type="button" class="small" id="filterClear">Clear</button>
+      </div>
+      <div id="filterPanel">
+        <div class="field"><label class="hint">Date</label>
+          <div class="seg" id="datePreset">
+            <button type="button" data-preset="all" class="on">All</button>
+            <button type="button" data-preset="today">Today</button>
+            <button type="button" data-preset="week">This week</button>
+          </div>
+        </div>
+        <div class="field"><label for="filterDate" class="hint">Specific date</label><input type="date" id="filterDate"></div>
+        <div class="row two">
+          <div class="field"><label for="filterGrade" class="hint">Final grade</label>
+            <select id="filterGrade">
+              <option value="">All final grades</option>
+              <option>New</option>
+              <option>Open Box</option>
+              <option>Like New</option>
+              <option>Used</option>
+              <option>As Is</option>
+              <option value="__blank">Not set</option>
+            </select>
+          </div>
+          <div class="field"><label for="filterFunc" class="hint">Functionality</label>
+            <select id="filterFunc">
+              <option value="">All functionality grades</option>
+              <option>Fully functional</option>
+              <option>Partially functional</option>
+              <option>No internet over Wi-Fi</option>
+              <option>Unable to activate</option>
+              <option>Dead</option>
+              <option value="__blank">Not set</option>
+            </select>
+          </div>
+        </div>
+        <div class="row two">
+          <div class="field"><label for="filterCompany" class="hint">Company / brand</label><select id="filterCompany"><option value="">All companies</option></select></div>
+          <div class="field"><label for="filterProduct" class="hint">Product</label><select id="filterProduct"><option value="">All products</option></select></div>
+        </div>
+        <div class="row two">
+          <div class="field"><label for="filterLock" class="hint">Lock state</label>
+            <select id="filterLock">
+              <option value="">Any lock state</option>
+              <option value="Account locked">Account locked</option>
+              <option value="PIN locked">PIN locked</option>
+              <option value="Tracked">Tracked</option>
+              <option value="Unlocked">Unlocked</option>
+              <option value="Unable to power on">Unable to power on</option>
+              <option value="Unable to charge">Unable to charge</option>
+              <option value="Locked">Locked (old, unspecified)</option>
+              <option value="__blank">Not set</option>
+            </select>
+          </div>
+          <div class="field"><label for="filterScreen" class="hint">Screen size</label><select id="filterScreen"><option value="">All screen sizes</option></select></div>
+        </div>
+        <div class="field"><label for="filterProblem" class="hint">Problems</label>
+          <select id="filterProblem"><option value="">All devices</option><option value="problem">Only problems (locked, tracked, can't charge, no Wi-Fi, can't activate or dead)</option></select>
+        </div>
+      </div>
+      <div class="listhead">
+        <span class="cnt" id="listCount" aria-live="polite"></span>
+        <button type="button" class="small" id="exportFiltered" hidden>Export filtered CSV</button>
+      </div>
+      <div class="msg" id="listMsg"></div>
+      <div id="entryList"></div>
+    </section>
+  </div>
 
-  <section class="card">
-    <h2>Entries <span class="hint" id="listCount"></span></h2>
-    <form class="searchbar" id="serialSearchForm" role="search" autocomplete="off">
-      <p class="lbl">Search by serial number and / or lock state</p>
-      <div class="field"><input type="search" id="serialSearch" placeholder="Serial number" aria-label="Serial number" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-      <div class="field"><label for="filterLock" class="hint">Lock state</label>
-        <select id="filterLock">
-        <option value="">Any lock state</option>
-        <option value="Account locked">Account locked</option>
-        <option value="PIN locked">PIN locked</option>
-        <option value="Tracked">Tracked</option>
-        <option value="Unlocked">Unlocked</option>
-        <option value="Unable to power on">Unable to power on</option>
-        <option value="Unable to charge">Unable to charge</option>
-        <option value="Locked">Locked (old, unspecified)</option>
-        <option value="__blank">Not set</option>
-        </select>
+  <!-- ===== Device detail ===== -->
+  <div class="view" id="viewDetail" hidden>
+    <div class="detailbar"><button type="button" class="small" id="detailBack">&#8592; Back</button><h2>Device details</h2></div>
+    <section class="card">
+      <div class="msg" id="detailMsg"></div>
+      <div id="detailBody"></div>
+      <div class="confirmbox" id="detailConfirm" role="alertdialog"><p id="detailConfirmText">Delete this entry? This cannot be undone.</p><div class="actions"><button type="button" class="dangerfill" id="detailDelYes">Delete</button><button type="button" id="detailDelNo">Cancel</button></div></div>
+      <div class="detailactions">
+        <button type="button" class="primary" id="detailEdit">Edit</button>
+        <button type="button" id="detailDup">Duplicate as new</button>
+        <button type="button" class="danger" id="detailDel">Delete</button>
       </div>
-      <div class="btns"><button type="submit" class="primary" id="serialSearchBtn">Search</button><button type="button" id="serialClearBtn">Clear</button></div>
-    </form>
-    <p class="hint" id="searchResult" aria-live="polite" hidden></p>
-    <div class="field"><input type="search" id="search" placeholder="Search brand, product, model, screen size, serial, grade, notes..."></div>
-    <div class="row two">
-      <div class="field"><label for="filterGrade" class="hint">Filter by final grade</label>
-        <select id="filterGrade">
-          <option value="">All final grades</option>
-          <option>New</option>
-          <option>Open Box</option>
-          <option>Like New</option>
-          <option>Used</option>
-          <option>As Is</option>
-        </select>
-      </div>
-      <div class="field"><label for="filterFunc" class="hint">Filter by functionality</label>
-        <select id="filterFunc">
-          <option value="">All functionality grades</option>
-          <option>Fully functional</option>
-          <option>Partially functional</option>
-          <option>No internet over Wi-Fi</option>
-          <option>Unable to activate</option>
-          <option>Dead</option>
-        </select>
-      </div>
-    </div>
-    <div id="entryList"></div>
-  </section>
+    </section>
+  </div>
 
-  <section class="card">
-    <h2>Backup and transfer</h2>
-    <div class="msg" id="ioMsg"></div>
-    <div class="io">
-      <button type="button" id="exportCsv">Export CSV</button>
-      <button type="button" id="shareCsv">Share CSV</button>
-      <button type="button" id="exportJson">Download JSON backup</button>
-      <label class="filebtn">Import CSV / JSON<input type="file" id="importFile" accept=".csv,.json,text/csv,application/json"></label>
-    </div>
-    <div id="copyBox">
-      <p class="note" id="copyNote">The download did not start. Copy the text below and paste it into a file.</p>
-      <textarea id="copyText" readonly></textarea>
-      <div class="actions"><button type="button" id="copyBtn">Copy text</button><button type="button" id="copyClose">Close</button></div>
-    </div>
-    <p class="note" style="margin-top:10px">Import adds new entries and updates entries with the same ID. Entries already on this device are not deleted.</p>
-  </section>
+  <!-- ===== Stats ===== -->
+  <div class="view" id="viewStats" hidden>
+    <section class="card">
+      <h2>Stats</h2>
+      <div class="seg" id="statsScope" style="margin-bottom:12px">
+        <button type="button" data-scope="today">Today</button>
+        <button type="button" data-scope="all" class="on">All-time</button>
+      </div>
+      <div class="statgrid">
+        <div class="stat tap" id="stTotalBox" role="button" tabindex="0"><div class="n" id="stTotal">0</div><div class="l" id="stTotalLabel">Total devices</div></div>
+        <div class="stat"><div class="n" id="stToday">0</div><div class="l">Today</div></div>
+        <div class="stat"><div class="n" id="stAvg">--</div><div class="l">Avg test minutes</div></div>
+        <div class="stat tap" id="stBadBox" role="button" tabindex="0"><div class="n" id="stBad">--</div><div class="l">Locked, tracked, can't charge, no Wi-Fi, can't activate or dead</div></div>
+      </div>
+      <p class="statnote">Tap a blue number or row to see those devices.</p>
+      <div class="cols">
+        <div><h3>By final grade</h3><table class="stats" id="stGrades"><tbody></tbody></table></div>
+        <div><h3>By functionality</h3><table class="stats" id="stFuncs"><tbody></tbody></table></div>
+        <div><h3>By lock state</h3><table class="stats" id="stLocks"><tbody></tbody></table></div>
+        <div><h3>By brand</h3><table class="stats" id="stBrands"><tbody></tbody></table></div>
+      </div>
+      <div style="margin-top:14px"><button type="button" id="shareStats">Share stats</button></div>
+      <div class="msg" id="statsMsg" style="margin-top:10px"></div>
+      <div id="statsTextBox">
+        <p class="note" id="statsTextNote">Copy the text below.</p>
+        <textarea id="statsText" readonly></textarea>
+        <div class="actions"><button type="button" id="statsTextClose">Close</button></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Data / backup</h2>
+      <div class="msg" id="ioMsg"></div>
+      <div class="io">
+        <button type="button" id="exportCsv">Export CSV (All)</button>
+        <button type="button" id="shareCsv">Share CSV</button>
+        <button type="button" id="exportJson">Download JSON backup</button>
+        <label class="filebtn">Import CSV / JSON<input type="file" id="importFile" accept=".csv,.json,text/csv,application/json"></label>
+      </div>
+      <div id="copyBox">
+        <p class="note" id="copyNote">The download did not start. Copy the text below and paste it into a file.</p>
+        <textarea id="copyText" readonly></textarea>
+        <div class="actions"><button type="button" id="copyBtn">Copy text</button><button type="button" id="copyClose">Close</button></div>
+      </div>
+      <p class="note" style="margin-top:10px">Import adds new entries and updates entries with the same ID. Entries already on this device are not deleted.</p>
+      <p class="note">Your entries are saved in this browser's local database (IndexedDB), only on this device. If you clear browser data or change phone, it can be lost. Please export a backup regularly.</p>
+    </section>
+  </div>
   <footer>Device Test Log, for personal use at work.</footer>
 </main>
+
+<nav class="tabbar" id="tabbar" aria-label="Main">
+  <button type="button" data-tab="new" class="active" aria-current="page"><span class="ic" aria-hidden="true">&#65291;</span><span>New</span></button>
+  <button type="button" data-tab="devices"><span class="ic" aria-hidden="true">&#9776;</span><span>Devices</span></button>
+  <button type="button" data-tab="stats"><span class="ic" aria-hidden="true">&#9636;</span><span>Stats</span></button>
+</nav>
+<div class="toast" id="savedToast" role="status"><span id="toastText">Saved —</span><span class="grp"><button type="button" class="primary" id="toastView">View</button><button type="button" class="x" id="toastClose" aria-label="Close">&times;</button></span></div>
 <script>
 (function(){
 "use strict";
@@ -670,6 +776,7 @@ function showMsg(id, text, kind){
 }
 function updateEditUI(){
   $("editBanner").className = "editbanner" + (editingId ? " show" : "");
+  $("dupLast").hidden = !!editingId;
   $("formTitle").textContent = editingId ? "Edit entry" : "New entry";
   $("saveBtn").textContent = editingId ? "Save changes" : "Save entry";
 }
@@ -744,7 +851,15 @@ function onSave(ev){
     renderAll();
     var msg = wasEdit ? "Changes saved." : "Entry saved.";
     if(dbBlocked) msg += " (Only until this page is closed: storage is blocked here.)";
-    showMsg("formMsg", msg, "ok");
+    if(wasEdit && editReturnId && findEntry(editReturnId)){
+      var rid = editReturnId; editReturnId = null;
+      openDetail(rid, detailFrom);
+      showMsg("detailMsg", msg, "ok");
+    } else {
+      editReturnId = null;
+      showMsg("formMsg", msg, "ok");
+      if(!wasEdit && e) showToast(e.id);
+    }
   } catch(err){
     showMsg("formMsg", "Could not save: " + (err && err.message ? err.message : err), "err");
   }
@@ -758,6 +873,11 @@ function beginNewEntry(){
   saveDraft();
 }
 function resetForm(){ beginNewEntry(); $("formMsg").className="msg"; closeConfirm(); }
+function cancelEdit(){
+  var rid = editReturnId; editReturnId = null;
+  resetForm();
+  if(rid && findEntry(rid)) openDetail(rid, detailFrom);
+}
 
 function duplicateLast(){
   if(!entries.length){ showMsg("formMsg", "No saved entries to duplicate yet.", "err"); return; }
@@ -781,7 +901,7 @@ function editEntry(id){
   var d = {}; FIELDS.forEach(function(f){ d[f]=e[f]; }); d.missingNone = e.missingNone; d.editingId = id;
   writeForm(d); saveDraft();
   $("formMsg").className="msg";
-  try { $("formCard").scrollIntoView({behavior:"smooth", block:"start"}); } catch(err){ $("formCard").scrollIntoView(); }
+  showView("new"); scrollTopNow();
 }
 var pendingDelete = null;
 function deleteEntry(id){
@@ -792,6 +912,7 @@ function deleteEntry(id){
 }
 function cssEsc(s){ return String(s).replace(/["\\]/g, "\\$&"); }
 
+function normSerial(v){ return String(v==null ? "" : v).toLowerCase().replace(/[\s\-\u2010-\u2015]+/g, ""); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function isProblem(e){ return e.lockState === "Locked" || e.lockState === "Account locked" || e.lockState === "PIN locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge" || e.functionality === "Unable to activate" || e.functionality === "Dead" || e.functionality === "No internet over Wi-Fi"; }
 function funcBadgeClass(e){
@@ -856,38 +977,38 @@ function renderBrands(){
   $("brandList").innerHTML = brands.map(function(b){ return '<option value="'+esc(b)+'">'; }).join("");
 }
 
-function countTable(list, getter){
+function countTable(list, getter, src){
   var c = {}; list.forEach(function(x){ c[x]=0; }); var other = {};
-  entries.forEach(function(e){ var v = getter(e); if(v && Object.prototype.hasOwnProperty.call(c, v)) c[v]++; else { var k = v ? v + " (other)" : "(not set)"; other[k]=(other[k]||0)+1; } });
-  var rows = list.map(function(x){ return "<tr><td>"+esc(x)+"</td><td>"+c[x]+"</td></tr>"; });
-  Object.keys(other).forEach(function(k){ rows.push("<tr><td>"+esc(k)+"</td><td>"+other[k]+"</td></tr>"); });
+  (src || entries).forEach(function(e){ var v = getter(e); if(v && Object.prototype.hasOwnProperty.call(c, v)) c[v]++; else { var k = v ? v + " (other)" : "(not set)"; other[k]=(other[k]||0)+1; } });
+  var rows = list.map(function(x){ return '<tr class="tap" data-val="'+esc(x)+'"><td>'+esc(x)+"</td><td>"+c[x]+"</td></tr>"; });
+  Object.keys(other).forEach(function(k){
+    var raw = k === "(not set)" ? "__blank" : (k.slice(-8) === " (other)" ? k.slice(0,-8) : k);
+    rows.push('<tr class="tap" data-val="'+esc(raw)+'"><td>'+esc(k)+"</td><td>"+other[k]+"</td></tr>"); });
   return rows.join("");
 }
 function renderStats(){
-  var n = entries.length;
+  var src = statsEntries();
+  var n = src.length;
   $("stTotal").textContent = n;
+  $("stTotalLabel").textContent = statsScope === "today" ? "Tested today" : "Total devices";
   var t = todayStr();
-  $("stToday").textContent = entries.filter(function(e){
-    var d = (e.finishTime || e.startTime || "").slice(0,10);
-    if(!d && e.createdAt){ var c = new Date(e.createdAt); if(!isNaN(c)) d = c.getFullYear()+"-"+pad(c.getMonth()+1)+"-"+pad(c.getDate()); }
-    return d === t;
-  }).length;
-  var durs = entries.map(durationMin).filter(function(m){ return m!==null && m>=0; });
+  $("stToday").textContent = entries.filter(function(e){ return entryDate(e) === t; }).length;
+  var durs = src.map(durationMin).filter(function(m){ return m!==null && m>=0; });
   $("stAvg").textContent = durs.length ? (Math.round(durs.reduce(function(a,b){return a+b;},0)/durs.length*10)/10) : "--";
-  var bad = entries.filter(isProblem).length;
+  var bad = src.filter(isProblem).length;
   $("stBad").textContent = n ? (Math.round(bad/n*1000)/10 + "%") : "--";
 
-  $("stGrades").querySelector("tbody").innerHTML = countTable(GRADES, function(e){ return e.finalGrade; });
-  $("stFuncs").querySelector("tbody").innerHTML = countTable(FUNCS, function(e){ return e.functionality; });
-  $("stLocks").querySelector("tbody").innerHTML = countTable(LOCKS, function(e){ return e.lockState; });
+  $("stGrades").querySelector("tbody").innerHTML = countTable(GRADES, function(e){ return e.finalGrade; }, src);
+  $("stFuncs").querySelector("tbody").innerHTML = countTable(FUNCS, function(e){ return e.functionality; }, src);
+  $("stLocks").querySelector("tbody").innerHTML = countTable(LOCKS, function(e){ return e.lockState; }, src);
   Array.prototype.forEach.call($("stLocks").querySelectorAll("tbody td:first-child"), function(td){ if(td.textContent === "Locked") td.textContent = lockLabel("Locked"); });
 
   var b = {};
-  entries.forEach(function(e){ var k=(e.company||"").trim() || "(no brand)"; b[k]=(b[k]||0)+1; });
+  src.forEach(function(e){ var k=(e.company||"").trim() || "(no brand)"; b[k]=(b[k]||0)+1; });
   var bl = Object.keys(b).sort(function(x,y){ return b[y]-b[x] || x.localeCompare(y); });
-  $("stBrands").querySelector("tbody").innerHTML = bl.length ? bl.map(function(k){ return "<tr><td>"+esc(k)+"</td><td>"+b[k]+"</td></tr>"; }).join("") : '<tr><td class="empty">No data yet</td><td></td></tr>';
+  $("stBrands").querySelector("tbody").innerHTML = bl.length ? bl.map(function(k){ return '<tr class="tap" data-val="'+esc(k === "(no brand)" ? "__blank" : k)+'"><td>'+esc(k)+"</td><td>"+b[k]+"</td></tr>"; }).join("") : '<tr><td class="empty">No data yet</td><td></td></tr>';
 }
-function renderAll(){ renderList(); renderStats(); renderBrands(); }
+function renderAll(){ renderList(); renderStats(); renderBrands(); if(currentView === "detail") renderDetail(); }
 
 /* ---------- CSV / JSON ---------- */
 var CSV_COLS = [
@@ -901,9 +1022,9 @@ function csvCell(v){
   if(/^[=+\-@\t\r]/.test(v)) v = "'" + v; /* avoid spreadsheet formulas */
   return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v;
 }
-function toCSV(){
+function toCSV(list){
   var lines = [CSV_COLS.map(function(c){ return csvCell(c[0]); }).join(",")];
-  sorted().forEach(function(e){
+  (list ? list.slice() : sorted()).forEach(function(e){
     lines.push(CSV_COLS.map(function(c){
       if(c[1]==="__dur"){ var m = durationMin(e); return m===null?"":String(m); }
       if(c[1]==="missingNone") return e.missingNone ? "yes" : "no";
@@ -1052,33 +1173,7 @@ on("clearForm", "click", function(){
   if(has) askConfirm("Clear the form?", "Clear", resetForm);
   else resetForm();
 });
-on("cancelEdit", "click", resetForm);
-var serialQuery = ""; /* applied serial search; set by Search / Enter, cleared by Clear */
-function normSerial(v){ return String(v==null ? "" : v).toLowerCase().replace(/[\s\-\u2010-\u2015]+/g, ""); }
-function runSerialSearch(){ serialQuery = $("serialSearch").value.trim(); renderList(); }
-on("serialSearchForm", "submit", function(ev){ ev.preventDefault(); runSerialSearch(); try { $("serialSearch").blur(); } catch(e){} });
-on("serialSearch", "keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); runSerialSearch(); try { $("serialSearch").blur(); } catch(e){} } });
-on("serialClearBtn", "click", function(){
-  $("serialSearch").value = ""; serialQuery = ""; $("filterLock").value = "";
-  renderList();
-});
-on("search", "input", renderList);
-on("filterGrade", "change", renderList);
-on("filterFunc", "change", renderList);
-on("filterLock", "change", renderList);
-on("entryList", "click", function(ev){
-  var t = ev.target; if(!t || !t.dataset) return;
-  if(t.dataset.edit) editEntry(t.dataset.edit);
-  else if(t.dataset.del) deleteEntry(t.dataset.del);
-  else if(t.dataset.delyes){
-    var id = t.dataset.delyes;
-    entries = entries.filter(function(x){ return x.id!==id; });
-    pendingDelete = null;
-    if(editingId===id) resetForm();
-    save(); renderAll();
-  }
-  else if(t.dataset.delno){ pendingDelete = null; renderList(); }
-});
+on("cancelEdit", "click", cancelEdit);
 /* Share the CSV through the phone's share sheet (iOS: Mail, Messages, WeChat, AirDrop). Same CSV as Export, all entries. */
 function shareCsv(){
   if(!entries.length){ showMsg("ioMsg","Nothing to share yet.","err"); return; }
@@ -1119,8 +1214,8 @@ function statsTableText(id){
 }
 function statsText(){
   renderStats();
-  return "Device test log stats (" + nowLocal().replace("T"," ") + ")\n" +
-    "Total devices: " + $("stTotal").textContent + "\n" +
+  return "Device test log stats (" + nowLocal().replace("T"," ") + ")" + (statsScope === "today" ? " - Today" : "") + "\n" +
+    (statsScope === "today" ? "Tested today: " : "Total devices: ") + $("stTotal").textContent + "\n" +
     "Today: " + $("stToday").textContent + "\n" +
     "Avg test minutes: " + $("stAvg").textContent + "\n" +
     "Problems (locked, tracked, can't charge, no Wi-Fi, can't activate or dead): " + $("stBad").textContent + "\n\n" +
@@ -1199,6 +1294,332 @@ on("importFile", "change", function(ev){
   reader.onerror = function(){ showMsg("ioMsg","Could not read the file.","err"); };
   reader.readAsText(f, "utf-8");
 });
+/* ================= 4-view layout: New / Devices / Stats + Device detail ================= */
+var currentView = "new";
+var detailId = null, detailFrom = "devices";
+var editReturnId = null; /* when editing, the detail page to return to */
+var devicesScroll = 0;
+var lastSavedId = null;
+var toastTimer = null;
+var statsScope = "all"; /* "today" | "all" */
+var dateMode = "all";  /* "all" | "today" | "week" | "date" */
+var listIds = [];      /* ids currently shown in Devices, for filtered export */
+
+function showView(name){
+  currentView = name;
+  ["new","devices","detail","stats"].forEach(function(v){
+    var el = $("view" + v.charAt(0).toUpperCase() + v.slice(1));
+    if(el) el.hidden = (v !== name);
+  });
+  var tab = name === "detail" ? "devices" : name;
+  Array.prototype.forEach.call(document.querySelectorAll("#tabbar button"), function(b){
+    var on = b.dataset.tab === tab;
+    b.className = on ? "active" : "";
+    if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+  });
+  if(name !== "new") hideToast();
+}
+function scrollTopNow(){ try { window.scrollTo(0,0); } catch(e){} }
+function goTab(tab){
+  if(tab === "devices"){ renderList(); showView("devices"); try { window.scrollTo(0, devicesScroll); } catch(e){} return; }
+  if(tab === "stats"){ renderStats(); showView("stats"); scrollTopNow(); return; }
+  showView("new"); scrollTopNow();
+}
+Array.prototype.forEach.call(document.querySelectorAll("#tabbar button"), function(b){
+  b.addEventListener("click", function(){ try { goTab(b.dataset.tab); } catch(err){ try { showMsg("formMsg","Error: "+err.message,"err"); } catch(x){} } });
+});
+
+/* ---------- toast ---------- */
+function showToast(id){
+  lastSavedId = id;
+  $("savedToast").className = "toast show";
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 8000);
+}
+function hideToast(){ try { $("savedToast").className = "toast"; } catch(e){} if(toastTimer){ clearTimeout(toastTimer); toastTimer = null; } }
+on("toastView", "click", function(){ hideToast(); if(lastSavedId) openDetail(lastSavedId, "new"); });
+on("toastClose", "click", hideToast);
+
+/* ---------- dates ---------- */
+function entryDate(e){
+  var d = (e.finishTime || e.startTime || "").slice(0,10);
+  if(!d && e.createdAt){ var c = new Date(e.createdAt); if(!isNaN(c)) d = c.getFullYear()+"-"+pad(c.getMonth()+1)+"-"+pad(c.getDate()); }
+  return d || "";
+}
+function weekStartStr(){
+  var d = new Date(); var day = d.getDay(); var diff = (day === 0 ? 6 : day - 1); /* Monday */
+  d.setDate(d.getDate() - diff);
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function syncDateButtons(){
+  Array.prototype.forEach.call(document.querySelectorAll("#datePreset button"), function(b){
+    b.className = (b.dataset.preset === dateMode) ? "on" : "";
+  });
+}
+
+/* ---------- filter option lists (dynamic) ---------- */
+function fillSelect(id, values, allLabel, blankLabel){
+  var s = $(id); if(!s) return;
+  var cur = s.value;
+  var html = '<option value="">' + esc(allLabel) + '</option>';
+  values.forEach(function(v){ html += '<option value="'+esc(v)+'">'+esc(v)+'</option>'; });
+  if(blankLabel) html += '<option value="__blank">'+esc(blankLabel)+'</option>';
+  s.innerHTML = html;
+  if(cur && Array.prototype.some.call(s.options, function(o){ return o.value === cur; })) s.value = cur;
+  else s.value = "";
+}
+function distinct(getter, numeric){
+  var seen = {}, out = [];
+  entries.forEach(function(e){ var v = String(getter(e) || "").trim(); if(v && !seen[v.toLowerCase()]){ seen[v.toLowerCase()] = 1; out.push(v); } });
+  if(numeric) out.sort(function(a,b){ var x = parseFloat(a), y = parseFloat(b); if(!isNaN(x) && !isNaN(y) && x !== y) return x - y; return a.localeCompare(b); });
+  else out.sort(function(a,b){ return a.localeCompare(b); });
+  return out;
+}
+function renderFilterOptions(){
+  fillSelect("filterCompany", distinct(function(e){ return e.company; }), "All companies", "No brand");
+  fillSelect("filterProduct", distinct(function(e){ return e.productName || e.model; }), "All products", null);
+  fillSelect("filterScreen", distinct(function(e){ return e.screenSize; }, true), "All screen sizes", "Not set");
+}
+function activeFilterCount(){
+  var n = 0;
+  if(dateMode !== "all") n++;
+  ["filterGrade","filterFunc","filterCompany","filterProduct","filterLock","filterScreen","filterProblem"].forEach(function(id){ if($(id) && $(id).value) n++; });
+  return n;
+}
+function updateFilterBadge(){
+  var n = activeFilterCount();
+  $("filterToggle").textContent = n ? "Filters (" + n + ")" : "Filters";
+}
+function clearFilters(){
+  dateMode = "all"; $("filterDate").value = "";
+  ["filterGrade","filterFunc","filterCompany","filterProduct","filterLock","filterScreen","filterProblem"].forEach(function(id){ if($(id)) $(id).value = ""; });
+  $("search").value = "";
+  syncDateButtons(); renderList();
+}
+
+/* ---------- list ---------- */
+function filteredList(){
+  var q = $("search").value.trim().toLowerCase();
+  var fg = $("filterGrade").value, ff = $("filterFunc").value, fl = $("filterLock").value;
+  var fc = $("filterCompany").value, fp = $("filterProduct").value, fs = $("filterScreen").value, fpr = $("filterProblem").value;
+  var today = todayStr(), wk = weekStartStr(), fd = $("filterDate").value;
+  return sorted().filter(function(e){
+    if(dateMode === "today" && entryDate(e) !== today) return false;
+    if(dateMode === "week" && !(entryDate(e) >= wk && entryDate(e) <= today)) return false;
+    if(dateMode === "date" && fd && entryDate(e) !== fd) return false;
+    if(fg === "__blank"){ if(e.finalGrade) return false; } else if(fg && e.finalGrade !== fg) return false;
+    if(ff === "__blank"){ if(e.functionality) return false; } else if(ff && e.functionality !== ff) return false;
+    if(fl === "__blank"){ if(e.lockState) return false; } else if(fl && e.lockState !== fl) return false;
+    if(fc === "__blank"){ if((e.company||"").trim()) return false; } else if(fc && (e.company||"").trim().toLowerCase() !== fc.toLowerCase()) return false;
+    if(fp && String(e.productName || e.model || "").trim().toLowerCase() !== fp.toLowerCase()) return false;
+    if(fs === "__blank"){ if((e.screenSize||"").trim()) return false; } else if(fs && (e.screenSize||"").trim().toLowerCase() !== fs.toLowerCase()) return false;
+    if(fpr === "problem" && !isProblem(e)) return false;
+    if(!q) return true;
+    var hay = FIELDS.map(function(f){ return e[f]; }).concat(e.missingNone ? ["none"] : []).join(" ").toLowerCase();
+    var textOk = q.split(/\s+/).every(function(w){ return hay.indexOf(w) >= 0; });
+    if(textOk) return true;
+    var nq = normSerial(q);
+    return !!nq && normSerial(e.serial).indexOf(nq) >= 0; /* serial: ignore case, spaces, dashes */
+  });
+}
+function renderList(){
+  renderFilterOptions();
+  var all = sorted();
+  var list = filteredList();
+  listIds = list.map(function(e){ return e.id; });
+  var active = activeFilterCount() > 0 || !!$("search").value.trim();
+  var lc = $("listCount");
+  if(!all.length) lc.textContent = "";
+  else if(list.length === all.length) lc.textContent = all.length + (all.length === 1 ? " device" : " devices");
+  else if(!list.length) lc.textContent = "No matches";
+  else lc.textContent = "Showing " + list.length + " of " + all.length;
+  $("exportFiltered").hidden = !(active && list.length);
+  updateFilterBadge();
+  var box = $("entryList");
+  if(!all.length){ box.innerHTML = '<p class="empty">No entries yet. Add one on the New tab.</p>'; return; }
+  if(!list.length){ box.innerHTML = '<p class="empty">No devices match.</p>'; return; }
+  box.innerHTML = list.map(function(e){
+    var lockBad = e.lockState === "Locked" || e.lockState === "Account locked" || e.lockState === "PIN locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge";
+    var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
+    var sub = "Model: " + dash(e.model) + " \u00b7 S/N: " + dash(e.serial) + (e.screenSize ? " \u00b7 Screen: " + e.screenSize : "");
+    return '<button type="button" class="dcard" data-open="'+esc(e.id)+'">' +
+      '<div class="title"><span>'+esc(name || "(no name)")+'</span><span class="chev" aria-hidden="true">&#8250;</span></div>' +
+      '<div class="meta">'+esc(sub)+'</div>' +
+      '<div class="badges">' +
+        '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
+        '<span class="badge'+(lockBad?" bad":"")+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
+        '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(e.functionality))+'</span>' +
+      '</div>' +
+      '<div class="meta">'+esc(fmtDT(e.startTime || e.finishTime))+' \u00b7 '+esc(fmtDur(durationMin(e)))+'</div>' +
+    '</button>';
+  }).join("");
+}
+
+/* ---------- detail ---------- */
+function findEntry(id){ return entries.find(function(x){ return x.id === id; }) || null; }
+function openDetail(id, from){
+  var e = findEntry(id); if(!e) return;
+  if(currentView === "devices") devicesScroll = window.scrollY || window.pageYOffset || 0;
+  detailId = id; detailFrom = from || "devices";
+  renderDetail();
+  showView("detail"); scrollTopNow();
+}
+function renderDetail(){
+  $("detailConfirm").className = "confirmbox";
+  var e = findEntry(detailId);
+  var box = $("detailBody");
+  if(!e){ box.innerHTML = '<p class="empty">This entry no longer exists.</p>'; return; }
+  var lockBad = e.lockState === "Locked" || e.lockState === "Account locked" || e.lockState === "PIN locked" || e.lockState === "Tracked" || e.lockState === "Unable to charge";
+  var name = [e.company, e.productName || e.model].filter(Boolean).join(" ");
+  var missing = e.missingNone ? "None" : dash(e.missingParts);
+  var rows = [
+    ["Company / brand", esc(dash(e.company))],
+    ["Product name", esc(dash(e.productName))],
+    ["Model", esc(dash(e.model))],
+    ["Serial number", esc(dash(e.serial))],
+    ["Screen size", esc(dash(e.screenSize))],
+    ["Date", esc(dash(entryDate(e)))],
+    ["Test start", esc(fmtDT(e.startTime))],
+    ["Test finish", esc(fmtDT(e.finishTime))],
+    ["Duration", esc(fmtDur(durationMin(e)))],
+    ["Lock state", '<span class="badge'+(lockBad?" bad":"")+'">'+esc(dash(lockLabel(e.lockState)))+'</span>'],
+    ["Appearance", esc(dash(e.appearance))],
+    ["Functionality", '<span class="badge'+funcBadgeClass(e)+'">'+esc(dash(e.functionality))+'</span>'],
+    ["Missing parts", esc(missing)],
+    ["Final grade", '<span class="badge">'+esc(e.finalGrade || "--")+'</span>'],
+    ["Notes / issues", esc(dash(e.notes))]
+  ];
+  box.innerHTML = '<div class="title" style="font-weight:700;font-size:1.15rem;margin-bottom:6px">'+esc(name || "(no name)")+'</div>' +
+    '<dl class="kv">' + rows.map(function(r){ return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>'; }).join("") + '</dl>';
+}
+function backFromDetail(){
+  if(detailFrom === "new"){ showView("new"); scrollTopNow(); return; }
+  renderList(); showView("devices");
+  try { window.scrollTo(0, devicesScroll); } catch(e){}
+}
+on("detailBack", "click", backFromDetail);
+on("entryList", "click", function(ev){
+  var t = ev.target;
+  var card = t && t.closest ? t.closest("[data-open]") : null;
+  if(card) openDetail(card.getAttribute("data-open"), "devices");
+});
+on("detailEdit", "click", function(){
+  var e = findEntry(detailId); if(!e) return;
+  editEntry(e.id);
+  editReturnId = e.id;
+});
+on("detailDup", "click", function(){
+  var last = findEntry(detailId); if(!last) return;
+  var d = readForm();
+  var hasData = !editingId && (FIELDS.some(function(f){ return f!=="startTime" && d[f] && String(d[f]).trim(); }) || d.missingNone);
+  var doCopy = function(){
+    beginNewEntry();
+    writeForm({ company:last.company, productName:last.productName, model:last.model, screenSize:last.screenSize,
+      appearance:last.appearance, functionality:last.functionality, lockState:last.lockState, finalGrade:last.finalGrade,
+      missingParts:last.missingParts, missingNone:last.missingNone, startTime:nowLocal(), editingId:null });
+    saveDraft();
+    showView("new"); scrollTopNow();
+    showMsg("formMsg", "Copied this device's details. Add the serial number, then save.", "ok");
+    try { $("serial").focus(); } catch(e){}
+  };
+  if(editingId || hasData) askConfirm("Replace what is in the New form with a copy of this device?", "Replace", doCopy);
+  else doCopy();
+});
+on("detailDel", "click", function(){
+  if(!findEntry(detailId)) return;
+  $("detailConfirm").className = "confirmbox show";
+});
+on("detailDelNo", "click", function(){ $("detailConfirm").className = "confirmbox"; });
+on("detailDelYes", "click", function(){
+  var id = detailId;
+  entries = entries.filter(function(x){ return x.id !== id; });
+  if(editingId === id) resetForm();
+  save(); renderAll();
+  $("detailConfirm").className = "confirmbox";
+  detailId = null;
+  renderList(); showView("devices");
+  try { window.scrollTo(0, devicesScroll); } catch(e){}
+  showMsg("listMsg", "Entry deleted.", "ok");
+});
+
+/* ---------- filters events ---------- */
+on("filterToggle", "click", function(){
+  var p = $("filterPanel"), open = p.className !== "show";
+  p.className = open ? "show" : "";
+  $("filterToggle").setAttribute("aria-expanded", open ? "true" : "false");
+});
+on("filterClear", "click", clearFilters);
+on("search", "input", renderList);
+on("search", "keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); try { $("search").blur(); } catch(e){} } });
+["filterGrade","filterFunc","filterCompany","filterProduct","filterLock","filterScreen","filterProblem"].forEach(function(id){ on(id, "change", renderList); });
+Array.prototype.forEach.call(document.querySelectorAll("#datePreset button"), function(b){
+  b.addEventListener("click", function(){
+    dateMode = b.dataset.preset; $("filterDate").value = ""; syncDateButtons(); renderList();
+  });
+});
+on("filterDate", "change", function(){
+  var v = $("filterDate").value;
+  dateMode = v ? "date" : "all"; syncDateButtons(); renderList();
+});
+on("exportFiltered", "click", function(){
+  var ids = {}; listIds.forEach(function(id){ ids[id] = 1; });
+  var list = sorted().filter(function(e){ return ids[e.id]; });
+  if(!list.length){ showMsg("listMsg","No devices to export.","err"); return; }
+  var text = toCSV(list), name = "device-test-log-filtered-"+stamp()+".csv";
+  if(download(name, text, "text/csv;charset=utf-8")) showMsg("listMsg", "Filtered CSV exported (" + list.length + ").", "ok");
+  else showMsg("listMsg", "Download blocked here. Use Export CSV (All) on the Stats tab.", "err");
+});
+
+/* ---------- stats: scope + tapping ---------- */
+function statsEntries(){
+  if(statsScope !== "today") return entries;
+  var t = todayStr();
+  return entries.filter(function(e){ return entryDate(e) === t; });
+}
+function syncScopeButtons(){
+  Array.prototype.forEach.call(document.querySelectorAll("#statsScope button"), function(b){
+    b.className = (b.dataset.scope === statsScope) ? "on" : "";
+  });
+}
+Array.prototype.forEach.call(document.querySelectorAll("#statsScope button"), function(b){
+  b.addEventListener("click", function(){ statsScope = b.dataset.scope; syncScopeButtons(); renderStats(); });
+});
+function jumpToDevices(set){
+  clearFilters();
+  if(statsScope === "today") dateMode = "today";
+  set = set || {};
+  Object.keys(set).forEach(function(k){
+    if(k === "date"){ dateMode = set[k]; }
+    else if($(k)) $(k).value = set[k];
+  });
+  syncDateButtons();
+  devicesScroll = 0;
+  renderList(); showView("devices"); scrollTopNow();
+}
+function tapBind(id, fn){
+  var el = $(id); if(!el) return;
+  el.addEventListener("click", function(){ try { fn(); } catch(e){} });
+  el.addEventListener("keydown", function(ev){ if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); try { fn(); } catch(e){} } });
+}
+tapBind("stTotalBox", function(){ jumpToDevices({}); });
+tapBind("stBadBox", function(){ jumpToDevices({filterProblem:"problem"}); });
+function rowTap(tableId, kind){
+  var tb = $(tableId); if(!tb) return;
+  tb.addEventListener("click", function(ev){
+    try {
+      var tr = ev.target && ev.target.closest ? ev.target.closest("tr") : null;
+      if(!tr || !tr.dataset.val) return;
+      var v = tr.dataset.val, set = {};
+      if(kind === "grade") set.filterGrade = v;
+      else if(kind === "func") set.filterFunc = v;
+      else if(kind === "lock") set.filterLock = v;
+      else if(kind === "brand") set.filterCompany = v;
+      jumpToDevices(set);
+    } catch(e){}
+  });
+}
+rowTap("stGrades", "grade"); rowTap("stFuncs", "func"); rowTap("stLocks", "lock"); rowTap("stBrands", "brand");
+
 /* ---------- startup (entries load asynchronously from IndexedDB) ---------- */
 var ready = false;
 function setReady(v){
@@ -1213,7 +1634,9 @@ function finishStartup(){
     if(draft && draft.editingId && !entries.some(function(e){ return e.id===draft.editingId; })) draft.editingId = null;
     writeForm(draft || {});
     if(!draft) beginNewEntry(); /* fresh page: start time = now */
+    if(draft && draft.editingId) editReturnId = draft.editingId;
     renderAll();
+    showView("new");
   } catch(e) {
     try { showMsg("formMsg", "Could not load saved data: " + e.message, "err"); } catch(x){}
   }
@@ -1224,6 +1647,7 @@ try {
   initDB().then(finishStartup, function(){ dbBlocked = true; finishStartup(); });
 } catch(e) { dbBlocked = true; finishStartup(); }
 })();
+
 </script>
 </body>
 </html>
