@@ -587,8 +587,8 @@ function storedEntryApi() {
 
 test("FRP is a final grade in the form, filters, stats list, and badge styles", () => {
   assert.match(indexHtml, /var GRADES = \["New","Open Box","Like New","Used","FRP","As Is"\];/);
-  assert.match(indexHtml, /Device Test Log · v2026-12-21\.2/);
-  assert.equal(cacheName(), "device-test-log-v2026-12-21.2");
+  assert.match(indexHtml, /Device Test Log · v2026-12-21\.3/);
+  assert.equal(cacheName(), "device-test-log-v2026-12-21.3");
   assert.match(indexHtml, /id="gradeHelp"/);
   assert.match(indexHtml, /aria-describedby="gradeHelp"/);
   assert.match(indexHtml, /FRP: the hardware is good, and the device is locked \(account, activation, or screen lock\)\./);
@@ -601,7 +601,8 @@ test("FRP is a final grade in the form, filters, stats list, and badge styles", 
   assert.match(indexHtml, /gradeBadgeClass\(e\.finalGrade\)/);
   assert.match(indexHtml, /applyGradeRule\(true\)/);
   assert.match(indexHtml, /\["Final grade","finalGrade"\]/);
-  assert.equal(indexHtml.match(/idb\.open\(DB_NAME, 1\)/g).length, 1);
+  assert.match(indexHtml, /idb\.open\(DB_NAME, 2\)/);
+  assert.doesNotMatch(indexHtml, /idb\.open\(DB_NAME, 1\)/);
   assert.doesNotMatch(indexHtml, /e\.finalGrade\s*=\s*suggestFinalGrade/);
   assert.doesNotMatch(extractFunction(indexHtml, "normalize"), /suggestFinalGrade|FRP/);
 

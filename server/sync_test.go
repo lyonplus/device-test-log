@@ -213,6 +213,28 @@ func exerciseSync(t *testing.T, store Store) {
 		t.Fatalf("duplicate id winner: %#v", see)
 	}
 
+	frp := sampleEntry("frp", at(20), "account locked, hardware good")
+	frp.FinalGrade = "FRP"
+	frp.LockState = "Account locked"
+	frp.Functionality = "Unable to check"
+	frp.Appearance = "Normal"
+	frp.HardwareState = []string{"Normal"}
+	if err := validateEntry(frp, 0); err != nil {
+		t.Fatalf("FRP grade rejected: %v", err)
+	}
+	frpPush := mustPush(t, store, frp)
+	if frpPush[0].Status != "accepted" || frpPush[0].SyncRev == 0 {
+		t.Fatalf("FRP push: %#v", frpPush)
+	}
+	frpRow := byID(mustPull(t, store, frpPush[0].SyncRev-1, 10), "frp")
+	if frpRow.FinalGrade != "FRP" || frpRow.LockState != "Account locked" || frpRow.Functionality != "Unable to check" {
+		t.Fatalf("FRP round trip: %#v", frpRow)
+	}
+	frpAgain := mustPush(t, store, frp)
+	if frpAgain[0].Status != "unchanged" || frpAgain[0].SyncRev != frpPush[0].SyncRev {
+		t.Fatalf("FRP replay: %#v", frpAgain)
+	}
+
 	page := mustPull(t, store, 0, 1)
 	if !page.HasMore || len(page.Entries) != 1 || page.Cursor == 0 {
 		t.Fatalf("limited pull: %#v", page)
