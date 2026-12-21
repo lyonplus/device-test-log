@@ -3,7 +3,7 @@
    HTML is network-first, so an online launch picks up a new deploy, then works
    offline. Bump CACHE (and the footer version) when shipped shell files change
    and should replace the previous cache immediately. */
-var CACHE = "device-test-log-v2026-12-21.1";
+var CACHE = "device-test-log-v2026-12-21.2";
 var SHELL = [
   "./index.html",
   "./device-test-log.html",

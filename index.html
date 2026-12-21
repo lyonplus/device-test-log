@@ -20,14 +20,14 @@
 :root{
   --bg:#f4f6f8; --card:#ffffff; --text:#1b1f23; --muted:#5d6770; --border:#d6dce2;
   --primary:#1f6feb; --primary-text:#ffffff; --danger:#c62828; --ok:#1b7f3b;
-  --input-bg:#ffffff; --chip:#eef2f6; --error-bg:#fdecea; --ok-bg:#e7f5ec; --warn-bg:#fff4d6; --warn:#7a4b00; --warn-border:#e0b050; --orange:#c2410c;
+  --input-bg:#ffffff; --chip:#eef2f6; --error-bg:#fdecea; --ok-bg:#e7f5ec; --warn-bg:#fff4d6; --warn:#7a4b00; --warn-border:#e0b050; --orange:#c2410c; --frp:#5b21b6; --frp-bg:#f3e8ff;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#121518; --card:#1c2126; --text:#e8eaed; --muted:#a0aab4; --border:#343c44;
     --primary:#4c8dff; --primary-text:#0b1220; --danger:#ff6b6b; --ok:#5cc97a;
-    --input-bg:#14181c; --chip:#262d34; --error-bg:#3a1d1d; --ok-bg:#17301f; --warn-bg:#3a2e12; --warn:#ffd27a; --warn-border:#8a6a20; --orange:#fb923c;
+    --input-bg:#14181c; --chip:#262d34; --error-bg:#3a1d1d; --ok-bg:#17301f; --warn-bg:#3a2e12; --warn:#ffd27a; --warn-border:#8a6a20; --orange:#fb923c; --frp:#e9d5ff; --frp-bg:#3b2463;
     color-scheme: dark;
   }
 }
@@ -172,6 +172,8 @@ table.stats tr.tap:active{background:var(--chip)}
 #hwOther{margin-top:8px}
 .badge.hwok{color:var(--ok);font-weight:600}
 .badge.hwbad{color:var(--danger);font-weight:600;background:var(--error-bg)}
+.badge.frp{color:var(--frp);font-weight:600;background:var(--frp-bg)}
+#gradeHelp{margin:6px 0 0}
 .hwbadges{display:inline-flex;flex-wrap:wrap;gap:6px}
 </style>
 </head>
@@ -338,14 +340,16 @@ table.stats tr.tap:active{background:var(--chip)}
       </div>
       <div class="field">
         <label for="finalGrade">Final grade</label>
-        <select id="finalGrade">
+        <select id="finalGrade" aria-describedby="gradeHelp">
           <option value="">-- choose --</option>
           <option>New</option>
           <option>Open Box</option>
           <option>Like New</option>
           <option>Used</option>
+          <option>FRP</option>
           <option>As Is</option>
         </select>
+        <p class="note" id="gradeHelp">FRP: the hardware is good, and the device is locked (account, activation, or screen lock). As Is: the hardware is damaged, broken, or not functioning. A locked device with damaged hardware is still As Is. Missing parts do not change this grade.</p>
       </div>
       <div class="field">
         <label for="startTime">Test start time</label>
@@ -393,6 +397,7 @@ table.stats tr.tap:active{background:var(--chip)}
               <option>Open Box</option>
               <option>Like New</option>
               <option>Used</option>
+              <option>FRP</option>
               <option>As Is</option>
               <option value="__blank">Not set</option>
             </select>
@@ -526,7 +531,7 @@ table.stats tr.tap:active{background:var(--chip)}
       <p class="note">Your entries are saved in this browser's local database (IndexedDB), only on this device. If you clear browser data or change phone, it can be lost. Please export a backup regularly. After this page has loaded once online, the home-screen app opens without a network.</p>
     </section>
   </div>
-  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-21.1</footer>
+  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-21.2</footer>
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="Main">
@@ -540,7 +545,7 @@ table.stats tr.tap:active{background:var(--chip)}
 "use strict";
 var KEY = "amDeviceTestLog.entries.v1";
 var DRAFT_KEY = "amDeviceTestLog.draft.v1";
-var GRADES = ["New","Open Box","Like New","Used","As Is"];
+var GRADES = ["New","Open Box","Like New","Used","FRP","As Is"];
 var APPEAR = ["New","Like New","Normal","Scratch","Broken"];
 var FUNCS = ["Fully functional","Partially functional","Unable to check","Dead","No internet over Wi-Fi"]; /* last is an old value kept for existing entries */
 function funcLabel(v){ return v === "No internet over Wi-Fi" ? v + " (old)" : v; }
@@ -564,6 +569,31 @@ function hwList(e){
 }
 function hwFaults(e){ return hwList(e).filter(function(x){ return x !== "Normal"; }); }
 function hwIsNormal(e){ var h = hwList(e); return h.length === 1 && h[0] === "Normal"; }
+/* Account, activation (Tracked), screen (PIN), or an old unspecified lock.
+   "Unable to power on" and "Unable to charge" are hardware problems, not FRP locks. */
+function isFrpLock(lock){
+  return lock === "Account locked" || lock === "PIN locked" || lock === "Tracked" || lock === "Locked";
+}
+/* Damaged, broken, or not functioning. Unable to check is not damage: a lock often blocks the test.
+   Scratch is cosmetic. Missing parts are not hardware damage. */
+function hardwareNotFunctioning(e){
+  if(!e) return false;
+  if(e.lockState === "Unable to power on" || e.lockState === "Unable to charge") return true;
+  if(e.appearance === "Broken") return true;
+  if(hwFaults(e).length) return true;
+  var f = e.functionality || "";
+  return f === "Dead" || f === "Partially functional" || f === "No internet over Wi-Fi";
+}
+/* FRP when the device is locked and the hardware is all good (explicitly Normal).
+   As Is when the hardware is damaged, broken, or not functioning, even if it is also locked.
+   "" leaves New / Open Box / Like New / Used as a manual choice. */
+function suggestFinalGrade(e){
+  e = e || {};
+  if(hardwareNotFunctioning(e)) return "As Is";
+  if(isFrpLock(e.lockState) && hwIsNormal(e)) return "FRP";
+  return "";
+}
+function gradeBadgeClass(v){ return v === "FRP" ? " frp" : ""; }
 function hwBadges(list, cls){ return '<span class="hwbadges">' + list.map(function(x){ return '<span class="badge '+(x === "Normal" ? "hwok" : cls)+'">'+esc(x)+'</span>'; }).join("") + '</span>'; }
 /* lock states that force a functionality and disable the dropdown */
 var LOCK_FORCES = {"Locked":"Unable to check","Account locked":"Unable to check","Unable to power on":"Dead"}; /* PIN locked: functionality stays editable */
@@ -828,6 +858,7 @@ function setScreenSize(v){
 var hwSel = [];      /* selected preset values, "Normal", or "__other__" */
 var hwOtherOn = false;
 var funcAutoByHw = false;
+var gradeAuto = false; /* true when Final grade was filled by suggestFinalGrade, so later edits can update it */
 function hwChips(){ return Array.prototype.slice.call($("hwChips").querySelectorAll(".chip")); }
 function renderHw(){
   hwChips().forEach(function(b){
@@ -880,6 +911,7 @@ function toggleHw(v){
   }
   renderHw();
   applyHwFunc();
+  applyGradeRule(false);
   if(v === "__other__" && hwSel.indexOf("__other__") >= 0){ try { $("hwOther").focus(); } catch(e){} }
   saveDraft();
 }
@@ -909,6 +941,7 @@ function writeForm(d){
   funcAutoByLock = false;
   applyLockRule(false, true); /* loading a form/entry: keep its saved functionality */
   if(forcedFunc()) funcAutoByLock = true; /* loaded with a forcing lock state: treat as set by the rule */
+  applyGradeRule(true); /* keep a saved final grade; do not rewrite IndexedDB entries on load */
   editingId = d.editingId || null;
   updateEditUI();
   updateDuration();
@@ -940,6 +973,31 @@ function applyLockRule(leaving, keepExisting){
     if(leaving && funcAutoByLock) fn.value = "";
     funcAutoByLock = false;
   }
+}
+function formGradeState(){
+  return {
+    lockState: $("lockState").value,
+    appearance: $("appearance").value,
+    functionality: $("functionality").value,
+    hardwareState: readHw()
+  };
+}
+/* Fills Final grade when it is empty or was filled by this rule. A hand-picked grade stays.
+   keepExisting is for loading a saved entry or draft: never replace what was stored. */
+function applyGradeRule(keepExisting){
+  var suggested = suggestFinalGrade(formGradeState());
+  var sel = $("finalGrade");
+  if(keepExisting){
+    gradeAuto = !!(suggested && sel.value === suggested);
+    return;
+  }
+  if(sel.value && !gradeAuto) return;
+  if(!suggested){
+    if(gradeAuto){ sel.value = ""; gradeAuto = false; }
+    return;
+  }
+  setSelect("finalGrade", suggested);
+  gradeAuto = true;
 }
 function syncMissing(){ /* Missing parts is always editable */ }
 /* checking "None" clears Missing parts; typing in Missing parts unchecks "None" */
@@ -1005,6 +1063,7 @@ function onSave(ev){
   if(lastSaveAt) return; /* a click on Save entry can also fire submit: handle it once */
   lastSaveAt = 1; setTimeout(function(){ lastSaveAt = 0; }, 0);
   try {
+    if(!$("finalGrade").value) applyGradeRule(false); /* blank grade follows FRP / As Is when the rule applies */
     var d = readForm();
     /* new entry: finish time = moment of Save entry, unless already filled in */
     var autoFinish = false;
@@ -1144,7 +1203,7 @@ function renderList(){
       '<div class="title">'+esc(name)+'</div>' +
       '<div class="meta">Model: '+esc(dash(e.model))+' &middot; S/N: '+esc(dash(e.serial))+(e.screenSize ? ' &middot; Screen: '+esc(e.screenSize) : '')+'</div>' +
       '<div class="badges">' +
-        '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
+        '<span class="badge'+gradeBadgeClass(e.finalGrade)+'">Final: '+esc(e.finalGrade||"--")+'</span>' +
         '<span class="badge">Look: '+esc(e.appearance||"--")+'</span>' +
         '<span class="badge'+lockCls+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
         '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(funcLabel(e.functionality)))+'</span>' +
@@ -1271,7 +1330,7 @@ var FUNC_ALIASES = {"unable to activate":"Unable to check","fully working":"Full
   "unable to use wifi":"No internet over Wi-Fi","unable to through wifi":"No internet over Wi-Fi","no internet via wi-fi":"No internet over Wi-Fi",
   "unable to use wi-fi":"No internet over Wi-Fi","unable to through wi-fi":"No internet over Wi-Fi","no internet over wifi":"No internet over Wi-Fi","no internet via wifi":"No internet over Wi-Fi"};
 var LOCK_ALIASES = {"locked (frp/account)":"Locked","frp":"Locked","bound":"Locked","not locked":"Unlocked","unbound":"Unlocked","can't charge":"Unable to charge","cannot charge":"Unable to charge","cant charge":"Unable to charge","not charging":"Unable to charge"};
-var FINAL_ALIASES = {"openbox":"Open Box","open-box":"Open Box","likenew":"Like New","as-is":"As Is","asis":"As Is"};
+var FINAL_ALIASES = {"openbox":"Open Box","open-box":"Open Box","likenew":"Like New","as-is":"As Is","asis":"As Is","frp":"FRP","factory reset protection":"FRP"};
 function csvToObjects(text){
   var rows = parseCSV(text);
   if(!rows.length) return [];
@@ -1359,8 +1418,14 @@ on("entryForm", "change", function(){ syncMissing(); updateDuration(); saveDraft
 on("screenSize", "change", function(){ syncScreenOther(); if($("screenSize").value === "__other__"){ try { $("screenSizeOther").focus(); } catch(e){} } });
 on("missingNone", "change", onMissingNoneChange);
 on("missingParts", "input", onMissingPartsInput);
-on("hwOther", "input", saveDraft);
-on("lockState", "change", function(){ applyLockRule(true); saveDraft(); });
+on("hwOther", "input", function(){ applyGradeRule(false); saveDraft(); });
+on("lockState", "change", function(){ applyLockRule(true); applyGradeRule(false); saveDraft(); });
+on("appearance", "change", function(){ applyGradeRule(false); });
+on("functionality", "change", function(){ applyGradeRule(false); });
+on("finalGrade", "change", function(){
+  var suggested = suggestFinalGrade(formGradeState());
+  gradeAuto = !!($("finalGrade").value && $("finalGrade").value === suggested);
+});
 on("startNow", "click", function(){ $("startTime").value = nowLocal(); updateDuration(); saveDraft(); });
 on("finishNow", "click", function(){ $("finishTime").value = nowLocal(); updateDuration(); saveDraft(); });
 on("dupLast", "click", duplicateLast);
@@ -1654,7 +1719,7 @@ function renderList(){
       '<div class="title"><span>'+esc(name || "(no name)")+'</span><span class="chev" aria-hidden="true">&#8250;</span></div>' +
       '<div class="meta">'+esc(sub)+'</div>' +
       '<div class="badges">' +
-        '<span class="badge">Final: '+esc(e.finalGrade||"--")+'</span>' +
+        '<span class="badge'+gradeBadgeClass(e.finalGrade)+'">Final: '+esc(e.finalGrade||"--")+'</span>' +
         '<span class="badge'+lockCls+'">Lock: '+esc(dash(lockLabel(e.lockState)))+'</span>' +
         '<span class="badge'+funcBadgeClass(e)+'">Works: '+esc(dash(funcLabel(e.functionality)))+'</span>' +
         hwFaults(e).map(function(x){ return '<span class="badge hwbad">'+esc(x)+'</span>'; }).join("") +
@@ -1697,7 +1762,7 @@ function renderDetail(){
     ["Lock state", '<span class="badge'+lockCls+'">'+esc(dash(lockLabel(e.lockState)))+'</span>'],
     ["Functionality", '<span class="badge'+funcBadgeClass(e)+'">'+esc(dash(funcLabel(e.functionality)))+'</span>'],
     ["Missing parts", esc(missing)],
-    ["Final grade", '<span class="badge">'+esc(e.finalGrade || "--")+'</span>'],
+    ["Final grade", '<span class="badge'+gradeBadgeClass(e.finalGrade)+'">'+esc(e.finalGrade || "--")+'</span>'],
     ["Notes / issues", esc(dash(e.notes))]
   ];
   box.innerHTML = '<div class="title" style="font-weight:700;font-size:1.15rem;margin-bottom:6px">'+esc(name || "(no name)")+'</div>' +
