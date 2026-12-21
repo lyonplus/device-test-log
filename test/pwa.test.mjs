@@ -465,3 +465,206 @@ test("SKIP_WAITING asks the waiting worker to take over", async () => {
   await env.fire("message", { data: { type: "OTHER" } });
   assert.equal(env.state.skipWaiting, 1);
 });
+
+function extractFunction(source, name) {
+  const needle = "function " + name + "(";
+  const start = source.indexOf(needle);
+  assert.ok(start >= 0, "missing function " + name);
+  let i = source.indexOf("{", start);
+  let depth = 0;
+  for (; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '"' || ch === "'") {
+      const quote = ch;
+      i++;
+      while (i < source.length && source[i] !== quote) {
+        if (source[i] === "\\") i++;
+        i++;
+      }
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "/") {
+      while (i < source.length && source[i] !== "\n") i++;
+      continue;
+    }
+    if (ch === "/" && source[i + 1] === "*") {
+      i += 2;
+      while (i < source.length && !(source[i] === "*" && source[i + 1] === "/")) i++;
+      i++;
+      continue;
+    }
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error("unclosed function " + name);
+}
+
+function gradingApi() {
+  const source = [
+    "hwList",
+    "hwFaults",
+    "hwIsNormal",
+    "isFrpLock",
+    "hardwareNotFunctioning",
+    "suggestFinalGrade",
+    "gradeBadgeClass",
+  ].map((name) => extractFunction(indexHtml, name)).join("\n");
+  return new Function(source + "\nreturn { suggestFinalGrade, hardwareNotFunctioning, isFrpLock, gradeBadgeClass, hwList };")();
+}
+
+function storedEntryApi() {
+  const grades = indexHtml.match(/var GRADES = (\[[^\]]+\]);/);
+  const aliases = indexHtml.match(/var FINAL_ALIASES = (\{.*?\});/);
+  const locks = indexHtml.match(/var LOCKS = (\[[^\]]+\]);/);
+  const fields = indexHtml.match(/var FIELDS = (\[[^\]]+\]);/);
+  assert.ok(grades && aliases && locks && fields, "grade lists missing");
+  const source = ["hwList", "uid", "canonLock", "migrateLock", "fixDT", "normalize", "canon"]
+    .map((name) => extractFunction(indexHtml, name))
+    .join("\n");
+  return new Function(
+    source +
+      "\nvar GRADES = " + grades[1] +
+      "\nvar FINAL_ALIASES = " + aliases[1] +
+      "\nvar LOCKS = " + locks[1] +
+      "\nvar FIELDS = " + fields[1] +
+      "\nreturn { normalize, canon, canonLock, GRADES, FINAL_ALIASES };"
+  )();
+}
+
+test("FRP is a final grade in the form, filters, stats list, and badge styles", () => {
+  assert.match(indexHtml, /var GRADES = \["New","Open Box","Like New","Used","FRP","As Is"\];/);
+  assert.match(indexHtml, /Device Test Log · v2026-12-21\.2/);
+  assert.equal(cacheName(), "device-test-log-v2026-12-21.2");
+  assert.match(indexHtml, /id="gradeHelp"/);
+  assert.match(indexHtml, /aria-describedby="gradeHelp"/);
+  assert.match(indexHtml, /FRP: the hardware is good, and the device is locked \(account, activation, or screen lock\)\./);
+  assert.match(indexHtml, /As Is: the hardware is damaged, broken, or not functioning\./);
+  assert.match(indexHtml, /A locked device with damaged hardware is still As Is\./);
+  assert.match(indexHtml, /Missing parts do not change this grade\./);
+  assert.match(indexHtml, /--frp:#5b21b6; --frp-bg:#f3e8ff;/);
+  assert.match(indexHtml, /--frp:#e9d5ff; --frp-bg:#3b2463;/);
+  assert.match(indexHtml, /\.badge\.frp\{color:var\(--frp\);font-weight:600;background:var\(--frp-bg\)\}/);
+  assert.match(indexHtml, /gradeBadgeClass\(e\.finalGrade\)/);
+  assert.match(indexHtml, /applyGradeRule\(true\)/);
+  assert.match(indexHtml, /\["Final grade","finalGrade"\]/);
+  assert.equal(indexHtml.match(/idb\.open\(DB_NAME, 1\)/g).length, 1);
+  assert.doesNotMatch(indexHtml, /e\.finalGrade\s*=\s*suggestFinalGrade/);
+  assert.doesNotMatch(extractFunction(indexHtml, "normalize"), /suggestFinalGrade|FRP/);
+
+  for (const id of ["finalGrade", "filterGrade"]) {
+    const block = indexHtml.match(new RegExp('<select id="' + id + '"[^>]*>([\\s\\S]*?)<\\/select>'));
+    assert.ok(block, id);
+    const labels = [...block[1].matchAll(/<option(?: value="[^"]*")?>([^<]*)<\/option>/g)].map((m) => m[1]);
+    assert.deepEqual(
+      labels.filter((label) => ["New", "Open Box", "Like New", "Used", "FRP", "As Is"].includes(label)),
+      ["New", "Open Box", "Like New", "Used", "FRP", "As Is"]
+    );
+  }
+});
+
+test("suggestFinalGrade distinguishes FRP from As Is", () => {
+  const { suggestFinalGrade, gradeBadgeClass } = gradingApi();
+  const lockedGood = {
+    lockState: "Account locked",
+    appearance: "Normal",
+    functionality: "Unable to check",
+    hardwareState: ["Normal"],
+    missingParts: "charger",
+    missingNone: false,
+  };
+
+  assert.equal(suggestFinalGrade(lockedGood), "FRP");
+  assert.equal(suggestFinalGrade({ ...lockedGood, lockState: "PIN locked", functionality: "Fully functional", appearance: "Scratch" }), "FRP");
+  assert.equal(suggestFinalGrade({ ...lockedGood, lockState: "Locked", functionality: "" }), "FRP");
+  assert.equal(suggestFinalGrade({ ...lockedGood, lockState: "Tracked", functionality: "Unable to activate" }), "FRP");
+  assert.equal(suggestFinalGrade({ ...lockedGood, missingParts: "", missingNone: true }), "FRP");
+  assert.equal(gradeBadgeClass("FRP"), " frp");
+  assert.equal(gradeBadgeClass("As Is"), "");
+
+  assert.equal(suggestFinalGrade({ ...lockedGood, hardwareState: ["Faulty display"] }), "As Is");
+  assert.equal(suggestFinalGrade({ ...lockedGood, hardwareState: ["Normal", "Faulty battery / charging"] }), "As Is");
+  assert.equal(suggestFinalGrade({ ...lockedGood, hardwareState: "Normal; Faulty port" }), "As Is");
+  assert.equal(suggestFinalGrade({ ...lockedGood, hardwareState: ["Won't power on"] }), "As Is");
+  assert.equal(suggestFinalGrade({ ...lockedGood, hardwareState: ["Stuck CD slot"] }), "As Is");
+  assert.equal(suggestFinalGrade({ ...lockedGood, appearance: "Broken" }), "As Is");
+  assert.equal(suggestFinalGrade({ ...lockedGood, functionality: "Dead" }), "As Is");
+  assert.equal(suggestFinalGrade({ ...lockedGood, functionality: "Partially functional" }), "As Is");
+  assert.equal(suggestFinalGrade({ ...lockedGood, functionality: "No internet over Wi-Fi" }), "As Is");
+  assert.equal(suggestFinalGrade({ ...lockedGood, lockState: "Unable to power on", functionality: "Dead" }), "As Is");
+  assert.equal(suggestFinalGrade({ ...lockedGood, lockState: "Unable to charge", functionality: "Fully functional" }), "As Is");
+  assert.equal(suggestFinalGrade({
+    lockState: "Unlocked",
+    appearance: "Broken",
+    functionality: "Fully functional",
+    hardwareState: ["Normal"],
+  }), "As Is");
+
+  assert.equal(suggestFinalGrade({ ...lockedGood, lockState: "Unlocked", functionality: "Fully functional", missingParts: "charger" }), "");
+  assert.equal(suggestFinalGrade({ ...lockedGood, lockState: "Unable to check", functionality: "Fully functional" }), "");
+  assert.equal(suggestFinalGrade({ ...lockedGood, hardwareState: [] }), "");
+  assert.equal(suggestFinalGrade({ ...lockedGood, hardwareState: null }), "");
+  assert.equal(suggestFinalGrade({}), "");
+});
+
+test("saved grades and import aliases keep existing entries intact", () => {
+  const { normalize, canon, canonLock, GRADES, FINAL_ALIASES } = storedEntryApi();
+  const stored = normalize({
+    id: "old-as-is",
+    createdAt: "2024-05-01T12:00:00.000Z",
+    updatedAt: "2024-05-01T12:30:00.000Z",
+    productName: "Phone",
+    model: "A1",
+    finalGrade: "As Is",
+    lockState: "Account locked",
+    functionality: "Unable to check",
+    appearance: "Normal",
+    hardwareState: ["Normal"],
+    missingParts: "charger",
+    notes: "keep me",
+  });
+  assert.equal(stored.id, "old-as-is");
+  assert.equal(stored.finalGrade, "As Is");
+  assert.equal(stored.lockState, "Account locked");
+  assert.equal(stored.functionality, "Unable to check");
+  assert.deepEqual(stored.hardwareState, ["Normal"]);
+  assert.equal(stored.missingParts, "charger");
+  assert.equal(stored.notes, "keep me");
+  assert.equal(stored.createdAt, "2024-05-01T12:00:00.000Z");
+
+  const frp = normalize({
+    id: "saved-frp",
+    createdAt: "2024-06-01T00:00:00.000Z",
+    productName: "Tablet",
+    finalGrade: "FRP",
+    lockState: "PIN locked",
+    hardwareState: ["Faulty display"],
+  });
+  assert.equal(frp.finalGrade, "FRP");
+  assert.deepEqual(frp.hardwareState, ["Faulty display"]);
+
+  const custom = normalize({ id: "custom-grade", createdAt: "2024-01-01T00:00:00.000Z", productName: "Watch", finalGrade: "Refurbished" });
+  assert.equal(custom.finalGrade, "Refurbished");
+
+  assert.equal(canon("frp", GRADES, FINAL_ALIASES), "FRP");
+  assert.equal(canon("FRP", GRADES, FINAL_ALIASES), "FRP");
+  assert.equal(canon("factory reset protection", GRADES, FINAL_ALIASES), "FRP");
+  assert.equal(canon("as-is", GRADES, FINAL_ALIASES), "As Is");
+  assert.equal(canon("As Is", GRADES, FINAL_ALIASES), "As Is");
+  assert.equal(canon("Open Box", GRADES, FINAL_ALIASES), "Open Box");
+  assert.equal(canonLock("frp"), "Locked");
+  assert.equal(canonLock("Account locked"), "Account locked");
+
+  const oldFunc = normalize({
+    id: "old-func-frp",
+    createdAt: "2023-01-01T00:00:00.000Z",
+    productName: "Phone",
+    functionality: "frp",
+    finalGrade: "As Is",
+  });
+  assert.equal(oldFunc.finalGrade, "As Is");
+  assert.equal(oldFunc.lockState, "Locked");
+  assert.equal(oldFunc.functionality, "");
+});
