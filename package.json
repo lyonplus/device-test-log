@@ -2,7 +2,7 @@
   "name": "device-test-log",
   "private": true,
   "scripts": {
-    "test": "node --test test/pwa.test.mjs",
+    "test": "node --test test/pwa.test.mjs test/sync.test.mjs",
     "icons": "python3 scripts/render-icons.py",
     "sync-html": "cp index.html device-test-log.html"
   }

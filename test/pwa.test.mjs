@@ -201,15 +201,25 @@ test("HTML advertises the PWA with relative paths and safe-area padding", () => 
   assert.equal(indexHtml.match(/https?:\/\//g), null, "page must not depend on a CDN or other external URL");
 });
 
-test("IndexedDB schema and export/import entry points are unchanged", () => {
+test("IndexedDB name is unchanged and v1 rows upgrade in place", () => {
   assert.match(indexHtml, /var DB_NAME = "amDeviceTestLog"/);
   assert.match(indexHtml, /var STORE = "entries"/);
-  assert.match(indexHtml, /idb\.open\(DB_NAME, 1\)/);
+  assert.match(indexHtml, /idb\.open\(DB_NAME, 2\)/);
+  assert.match(indexHtml, /DeviceTestSync\.migrateStoredRecord/);
+  assert.doesNotMatch(indexHtml, /deleteObjectStore/);
   assert.match(indexHtml, /version:2/);
   assert.match(indexHtml, /id="exportCsv"/);
   assert.match(indexHtml, /id="exportJson"/);
   assert.match(indexHtml, /id="importFile"/);
   assert.match(indexHtml, /id="shareCsv"/);
+  assert.match(indexHtml, /id="syncSettingsBtn"/);
+  assert.match(indexHtml, /id="syncNowBtn"/);
+  assert.match(indexHtml, /id="syncServer"/);
+  assert.match(indexHtml, /id="syncToken"/);
+  assert.match(indexHtml, /src="\.\/sync-logic\.js"/);
+  assert.match(indexHtml, /scheduleSync\(0\)/);
+  assert.match(indexHtml, /addEventListener\("online", function\(\)\{ renderNet\(\); scheduleSync\(0\); \}\)/);
+  assert.match(indexHtml, /SYNC_DEBOUNCE_MS = 1500/);
 });
 
 test("footer version and service worker cache name move together", () => {
@@ -297,6 +307,7 @@ function bootServiceWorker(files) {
     const url = new URL(toAbs(input));
     assert.equal(url.origin, origin);
     let rel = url.pathname.replace(/^\/device-test-log\//, "");
+    if (rel.startsWith("/")) rel = rel.slice(1);
     if (rel === "") rel = "index.html";
     const file = files[rel];
     if (!file) return new Response("missing " + rel, { status: 404, headers: { "Content-Type": "text/plain" } });
@@ -456,6 +467,46 @@ test("service worker ignores cross-origin, non-GET, and its own script", async (
 
   const script = await env.fire("fetch", { request: request(env.scriptURL) });
   assert.equal(script.respondWithCalled, false);
+});
+
+test("service worker never caches /api or /healthz", async () => {
+  const files = realFiles();
+  files["api/v1/sync"] = { body: Buffer.from('{"cursor":7,"entries":[{"id":"a"}]}'), type: "application/json" };
+  files["healthz"] = { body: Buffer.from('{"status":"ok","db":"ok"}'), type: "application/json" };
+  const env = bootServiceWorker(files);
+  await env.fire("install", {});
+  await env.fire("activate", {});
+
+  const apiURL = env.origin + "/api/v1/sync?since=0";
+  const healthURL = env.origin + "/healthz";
+  const scopedHealth = env.origin + "/device-test-log/healthz";
+  files["device-test-log/healthz"] = files["healthz"];
+
+  const api = await env.fire("fetch", { request: request(apiURL) });
+  assert.equal(api.respondWithCalled, true);
+  assert.equal(api.response.status, 200);
+  assert.match(Buffer.from(await api.response.arrayBuffer()).toString("utf8"), /"cursor":7/);
+  assert.equal(await env.caches.match(apiURL), undefined);
+
+  const health = await env.fire("fetch", { request: request(healthURL) });
+  assert.equal(health.respondWithCalled, true);
+  assert.match(Buffer.from(await health.response.arrayBuffer()).toString("utf8"), /"status":"ok"/);
+  assert.equal(await env.caches.match(healthURL), undefined);
+
+  const scoped = await env.fire("fetch", { request: request(scopedHealth) });
+  assert.equal(scoped.respondWithCalled, true);
+  assert.equal(await env.caches.match(scopedHealth), undefined);
+
+  const post = await env.fire("fetch", {
+    request: request(env.origin + "/api/v1/sync", { method: "POST" }),
+  });
+  assert.equal(post.respondWithCalled, true);
+
+  env.state.offline = true;
+  await assert.rejects(env.fire("fetch", { request: request(apiURL) }));
+  await assert.rejects(env.fire("fetch", { request: request(healthURL) }));
+  const keys = await env.caches.keys();
+  assert.deepEqual(keys, [cacheName()]);
 });
 
 test("SKIP_WAITING asks the waiting worker to take over", async () => {

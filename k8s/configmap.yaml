@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: device-test-log
+  namespace: device-test-log
+data:
+  ADDR: ":8080"
+  # The image already contains the PWA. Set this empty to serve the API only.
+  STATIC_DIR: "/srv"
+  # Browsers on another origin (the GitHub Pages copy) need their origin listed.
+  # Same-origin use, when the page is served by this pod, does not need an entry.
+  # Use "*" to allow any origin. Do not combine that with a secret you cannot rotate.
+  CORS_ALLOWED_ORIGINS: "https://lyonplus.github.io"
