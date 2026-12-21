@@ -2,7 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- index.html is the source copy. device-test-log.html must stay byte-for-byte identical (see README). -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6f8">
+<meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121518" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Test Log">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
 <title>Device Test Log</title>
 <style>
 :root{
@@ -22,7 +34,7 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.45}
-main{max-width:760px;margin:0 auto;padding:12px 12px 40px}
+main{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
 h1{font-size:1.45rem;margin:6px 0 4px}
 h2{font-size:1.15rem;margin:0 0 10px}
 .note{font-size:.9rem;color:var(--muted);margin:0 0 12px}
@@ -104,17 +116,19 @@ footer{font-size:.85rem;color:var(--muted);text-align:center;margin-top:8px}
 noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;font-weight:600}
 
 /* ---------- 4-view layout ---------- */
-main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .topbar{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .topbar h1{margin:4px 0 8px}
+.netstatus{margin:4px 0 8px;font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 10px;line-height:1.6;border:1px solid var(--border);background:var(--chip);color:var(--muted)}
+.netstatus.offline{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-border)}
+.updatebanner{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--chip);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-weight:600}
 .view[hidden]{display:none !important}
 [hidden]{display:none !important}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:var(--card);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:var(--card);border-top:1px solid var(--border);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-shadow:0 -2px 10px rgba(0,0,0,.06)}
 .tabbar button{flex:1 1 0;min-height:58px;border:0;border-radius:0;background:transparent;color:var(--muted);display:flex;flex-direction:column;gap:2px;font-size:.8rem;font-weight:600;padding:6px 4px}
 .tabbar button .ic{font-size:1.35rem;line-height:1.1}
 .tabbar button.active{color:var(--primary)}
 .tabbar button:active{transform:none;opacity:.7}
-.toast{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:60;max-width:736px;margin:0 auto;display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok);border-radius:12px;padding:8px 10px 8px 14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.toast{position:fixed;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom));z-index:60;max-width:736px;margin:0 auto;display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok);border-radius:12px;padding:8px 10px 8px 14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 .toast.show{display:flex}
 .toast button{min-height:40px;padding:6px 14px}
 .toast .x{min-width:40px;padding:6px 10px;border:0;background:transparent;color:var(--ok);font-size:1.2rem}
@@ -163,7 +177,8 @@ table.stats tr.tap:active{background:var(--chip)}
 </head>
 <body>
 <main>
-  <div class="topbar"><h1>Device Test Log</h1></div>
+  <div class="topbar"><h1>Device Test Log</h1><p id="netStatus" class="netstatus" role="status" aria-live="polite" hidden></p></div>
+  <div id="updateBanner" class="updatebanner" hidden><span>Update available</span><button type="button" class="small primary" id="updateReload">Reload</button></div>
   <noscript><div>JavaScript is turned off here, so saving will not work. Please open this file in Chrome or Safari.</div></noscript>
   <div class="confirmbox" id="confirmBox" role="alertdialog"><p id="confirmText"></p><div class="actions"><button type="button" id="confirmYes">Yes</button><button type="button" id="confirmNo">Cancel</button></div></div>
   <div class="warn" id="storageWarn" role="alert">Storage is blocked here. Entries won't be saved after you close this page. Open the file in Chrome or Safari, or export CSV before leaving.</div>
@@ -508,10 +523,10 @@ table.stats tr.tap:active{background:var(--chip)}
         <div class="actions"><button type="button" id="copyBtn">Copy text</button><button type="button" id="copyClose">Close</button></div>
       </div>
       <p class="note" style="margin-top:10px">Import adds new entries and updates entries with the same ID. Entries already on this device are not deleted.</p>
-      <p class="note">Your entries are saved in this browser's local database (IndexedDB), only on this device. If you clear browser data or change phone, it can be lost. Please export a backup regularly.</p>
+      <p class="note">Your entries are saved in this browser's local database (IndexedDB), only on this device. If you clear browser data or change phone, it can be lost. Please export a backup regularly. After this page has loaded once online, the home-screen app opens without a network.</p>
     </section>
   </div>
-  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-17.5</footer>
+  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-21.1</footer>
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="Main">
@@ -1837,6 +1852,71 @@ function hwStatsRows(src){
   rows.push(row("Not set", nBlank, "__blank"));
   return rows.join("");
 }
+
+/* ---------- connection pill and app-shell updates ---------- */
+function renderNet(){
+  var el = $("netStatus");
+  if(!el) return;
+  var off = false;
+  try { off = navigator.onLine === false; } catch(e){}
+  el.hidden = false;
+  el.className = "netstatus " + (off ? "offline" : "online");
+  el.textContent = off ? "Offline" : "Online";
+}
+try {
+  window.addEventListener("online", renderNet);
+  window.addEventListener("offline", renderNet);
+} catch(e){}
+renderNet();
+
+function registerAppShell(){
+  if(!("serviceWorker" in navigator)) return;
+  var proto = "";
+  try { proto = location.protocol; } catch(e){}
+  if(proto !== "http:" && proto !== "https:") return; /* file:// keeps working; a service worker cannot register there */
+  var accepted = false;
+  var reloading = false;
+  var pendingWorker = null;
+  try {
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if(!accepted || reloading) return;
+      reloading = true;
+      location.reload();
+    });
+  } catch(e){}
+  function showUpdate(worker){
+    if(worker) pendingWorker = worker;
+    var banner = $("updateBanner");
+    if(banner) banner.hidden = false;
+    var btn = $("updateReload");
+    if(!btn || btn.getAttribute("data-bound") === "1") return;
+    btn.setAttribute("data-bound", "1");
+    btn.addEventListener("click", function(){
+      accepted = true;
+      try {
+        if(pendingWorker && pendingWorker.postMessage) pendingWorker.postMessage({ type: "SKIP_WAITING" });
+        else location.reload();
+      } catch(err){ location.reload(); }
+      setTimeout(function(){ if(!reloading) location.reload(); }, 1200);
+    });
+  }
+  navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).then(function(reg){
+    if(reg.waiting && navigator.serviceWorker.controller) showUpdate(reg.waiting);
+    reg.addEventListener("updatefound", function(){
+      var nw = reg.installing;
+      if(!nw) return;
+      nw.addEventListener("statechange", function(){
+        if(nw.state === "installed" && navigator.serviceWorker.controller) showUpdate(reg.waiting || nw);
+      });
+    });
+    try {
+      document.addEventListener("visibilitychange", function(){
+        if(document.visibilityState === "visible" && reg.update) reg.update().catch(function(){});
+      });
+    } catch(e){}
+  }).catch(function(){});
+}
+try { registerAppShell(); } catch(e){}
 
 /* ---------- startup (entries load asynchronously from IndexedDB) ---------- */
 var ready = false;
