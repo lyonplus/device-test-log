@@ -1,0 +1,23 @@
+# k3s includes Traefik. Point a DNS name (or a hosts-file entry) at the cluster,
+# then change the host below. HTTP :80 and HTTPS :443 both route here.
+# Traefik's default certificate will warn in the browser until you add your own.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: device-test-log
+  namespace: device-test-log
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: testlog.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: device-test-log
+                port:
+                  name: http

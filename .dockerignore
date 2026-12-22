@@ -1,0 +1,5 @@
+.git
+.github
+k8s
+test
+**/*_test.go

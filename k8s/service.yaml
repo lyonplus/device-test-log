@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: device-test-log
+  namespace: device-test-log
+spec:
+  type: ClusterIP
+  selector:
+    app: device-test-log
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

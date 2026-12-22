@@ -44,7 +44,7 @@ h2{font-size:1.15rem;margin:0 0 10px}
 label{display:block;font-weight:600;margin:0 0 4px}
 .hint{font-weight:400;color:var(--muted);font-size:.85rem}
 .field{margin-bottom:12px}
-input[type=text],input[type=search],input[type=datetime-local],select,textarea{
+input[type=text],input[type=search],input[type=password],input[type=datetime-local],select,textarea{
   width:100%;min-height:48px;padding:10px 12px;font-size:16px;border:1px solid var(--border);
   border-radius:10px;background:var(--input-bg);color:var(--text);font-family:inherit}
 textarea{min-height:72px;resize:vertical}
@@ -120,6 +120,15 @@ noscript div{background:#fdecea;color:#c62828;padding:10px;border-radius:10px;fo
 .topbar h1{margin:4px 0 8px}
 .netstatus{margin:4px 0 8px;font-size:.78rem;font-weight:700;border-radius:999px;padding:2px 10px;line-height:1.6;border:1px solid var(--border);background:var(--chip);color:var(--muted)}
 .netstatus.offline{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-border)}
+.statusrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.statusrow .netstatus{margin:0}
+.syncstatus.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.syncstatus.pending{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-border)}
+.syncstatus.error{background:var(--error-bg);color:var(--danger);border-color:var(--danger)}
+button.small.linkish{min-height:32px;padding:2px 10px;font-size:.78rem}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+@media (min-width:560px){.modal{align-items:center}}
+.modalcard{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:16px;width:100%;max-width:480px;max-height:90vh;overflow:auto}
 .updatebanner{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--chip);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-weight:600}
 .view[hidden]{display:none !important}
 [hidden]{display:none !important}
@@ -179,8 +188,37 @@ table.stats tr.tap:active{background:var(--chip)}
 </head>
 <body>
 <main>
-  <div class="topbar"><h1>Device Test Log</h1><p id="netStatus" class="netstatus" role="status" aria-live="polite" hidden></p></div>
+  <div class="topbar">
+    <h1>Device Test Log</h1>
+    <div class="statusrow">
+      <p id="netStatus" class="netstatus" role="status" aria-live="polite" hidden></p>
+      <p id="syncStatus" class="netstatus syncstatus" role="status" aria-live="polite">Local only</p>
+      <button type="button" class="small linkish" id="syncNowBtn">Sync now</button>
+      <button type="button" class="small linkish" id="syncSettingsBtn">Sync settings</button>
+    </div>
+  </div>
   <div id="updateBanner" class="updatebanner" hidden><span>Update available</span><button type="button" class="small primary" id="updateReload">Reload</button></div>
+  <div id="syncModal" class="modal" hidden>
+    <div class="modalcard" role="dialog" aria-labelledby="syncTitle">
+      <h2 id="syncTitle">Sync settings</h2>
+      <p class="note">Entries stay on this device either way, and Export / Import still work. Add your in-house server to share the log. Leave the address blank when this page is already opened from that server. From the GitHub Pages copy, paste the cluster address.</p>
+      <div class="field">
+        <label for="syncServer">Server address <span class="hint">(optional)</span></label>
+        <input type="text" id="syncServer" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Leave blank to use this site">
+      </div>
+      <div class="field">
+        <label for="syncToken">Bearer token <span class="hint">(optional)</span></label>
+        <input type="password" id="syncToken" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="syncSave">Save</button>
+        <button type="button" id="syncNowModal">Sync now</button>
+        <button type="button" id="syncOff">Keep on this device</button>
+        <button type="button" id="syncClose">Close</button>
+      </div>
+      <div class="msg" id="syncMsg" role="status"></div>
+    </div>
+  </div>
   <noscript><div>JavaScript is turned off here, so saving will not work. Please open this file in Chrome or Safari.</div></noscript>
   <div class="confirmbox" id="confirmBox" role="alertdialog"><p id="confirmText"></p><div class="actions"><button type="button" id="confirmYes">Yes</button><button type="button" id="confirmNo">Cancel</button></div></div>
   <div class="warn" id="storageWarn" role="alert">Storage is blocked here. Entries won't be saved after you close this page. Open the file in Chrome or Safari, or export CSV before leaving.</div>
@@ -528,10 +566,10 @@ table.stats tr.tap:active{background:var(--chip)}
         <div class="actions"><button type="button" id="copyBtn">Copy text</button><button type="button" id="copyClose">Close</button></div>
       </div>
       <p class="note" style="margin-top:10px">Import adds new entries and updates entries with the same ID. Entries already on this device are not deleted.</p>
-      <p class="note">Your entries are saved in this browser's local database (IndexedDB), only on this device. If you clear browser data or change phone, it can be lost. Please export a backup regularly. After this page has loaded once online, the home-screen app opens without a network.</p>
+      <p class="note">Your entries are saved in this browser's local database (IndexedDB). They stay on this device when sync is off. If Sync settings has a server, changes upload when you are online. If you clear browser data or change phone, export a backup or sync first. After this page has loaded once online, the home-screen app opens without a network.</p>
     </section>
   </div>
-  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-21.2</footer>
+  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-21.3</footer>
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="Main">
@@ -540,6 +578,7 @@ table.stats tr.tap:active{background:var(--chip)}
   <button type="button" data-tab="stats"><span class="ic" aria-hidden="true">&#9636;</span><span>Stats</span></button>
 </nav>
 <div class="toast" id="savedToast" role="status"><span id="toastText">Saved —</span><span class="grp"><button type="button" class="primary" id="toastView">View</button><button type="button" class="x" id="toastClose" aria-label="Close">&times;</button></span></div>
+<script src="./sync-logic.js"></script>
 <script>
 (function(){
 "use strict";
@@ -600,6 +639,7 @@ var LOCK_FORCES = {"Locked":"Unable to check","Account locked":"Unable to check"
 var FIELDS = ["company","productName","model","serial","screenSize","appearance","functionality","lockState","missingParts","finalGrade","startTime","finishTime","notes"];
 var $ = function(id){ return document.getElementById(id); };
 var entries = [];
+var tombstones = [];
 var editingId = null;
 
 /* ---------- storage: localStorage if allowed, otherwise memory ---------- */
@@ -666,9 +706,28 @@ function openDB(){
     function finish(d){ if(!done){ done = true; resolve(d); } }
     try { idb = window.indexedDB; } catch(e){ finish(null); return; }
     if(!idb){ finish(null); return; }
-    try { req = idb.open(DB_NAME, 1); } catch(e){ finish(null); return; }
-    req.onupgradeneeded = function(){
-      try { var d = req.result; if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: "id" }); } catch(e){}
+    try { req = idb.open(DB_NAME, 2); } catch(e){ finish(null); return; }
+    req.onupgradeneeded = function(ev){
+      var d = req.result;
+      var old = ev.oldVersion || 0;
+      try { if(!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: "id" }); } catch(e){}
+      if(old >= 2) return;
+      /* v1 rows stay in this store. Add sync fields in place; never delete the store. */
+      var tx = ev.target && ev.target.transaction;
+      if(!tx) return;
+      var st, cur;
+      try { st = tx.objectStore(STORE); cur = st.openCursor(); } catch(e){ return; }
+      cur.onsuccess = function(){
+        var c = cur.result;
+        if(!c) return;
+        try {
+          var next = (window.DeviceTestSync && DeviceTestSync.migrateStoredRecord)
+            ? DeviceTestSync.migrateStoredRecord(c.value, new Date().toISOString())
+            : c.value;
+          if(next) c.update(next);
+        } catch(e){}
+        try { c.continue(); } catch(e){}
+      };
     };
     req.onsuccess = function(){
       var d = req.result;
@@ -721,12 +780,24 @@ function dbPutSome(list){
     } catch(e){ reject(e); }
   });
 }
+function storedSnapshot(){
+  return entries.concat(tombstones).map(function(e){ return JSON.parse(JSON.stringify(e)); });
+}
 function save(){
-  if(!db || dbBlocked) return;
-  var snapshot = entries.slice();
-  writeChain = writeChain.then(function(){ return dbWriteAll(snapshot); }).catch(function(){
-    dbBlocked = true; showStorageWarn();
+  if(!db || dbBlocked){ scheduleSync(); return; }
+  var snapshot = storedSnapshot();
+  writeChain = writeChain.then(function(){ return dbWriteAll(snapshot); }).then(function(){
+    scheduleSync();
+  }, function(){
+    dbBlocked = true; showStorageWarn(); scheduleSync();
   });
+}
+function persistSynced(){
+  if(!db || dbBlocked) return Promise.resolve();
+  var snapshot = storedSnapshot();
+  var run = writeChain.then(function(){ return dbWriteAll(snapshot); });
+  writeChain = run.then(function(){}, function(){ dbBlocked = true; showStorageWarn(); });
+  return run;
 }
 /* move entries saved by the old version (localStorage) into IndexedDB, once */
 function migrateOld(){
@@ -737,7 +808,7 @@ function migrateOld(){
   entries.forEach(function(e){ ids[e.id] = 1; });
   var moved = 0;
   old.forEach(function(e){ if(!ids[e.id]){ entries.push(e); ids[e.id] = 1; moved++; } });
-  return dbWriteAll(entries).then(function(){ lsRemove(KEY); return moved; }).catch(function(){ return 0; });
+  return dbWriteAll(storedSnapshot()).then(function(){ lsRemove(KEY); return moved; }).catch(function(){ return 0; });
 }
 /* requested migration: old functionality "Unable to activate" -> "Unable to check";
    Account locked / Locked entries with no functionality -> "Unable to check". Idempotent. */
@@ -745,7 +816,12 @@ function migrateUnableToCheck(e){
   if(!e || typeof e !== "object") return false;
   var f = String(e.functionality == null ? "" : e.functionality).trim().toLowerCase();
   var locked = e.lockState === "Account locked" || e.lockState === "Locked";
-  if(f === "unable to activate" || (locked && f === "")){ e.functionality = "Unable to check"; return true; }
+  if(f === "unable to activate" || (locked && f === "")){
+    e.functionality = "Unable to check";
+    e.pending = true;
+    e.updatedAt = new Date().toISOString();
+    return true;
+  }
   return false;
 }
 function initDB(){
@@ -754,7 +830,13 @@ function initDB(){
     db = d;
     return dbGetAll().then(function(rows){
       rows = rows || [];
-      entries = rows.map(normalize).filter(Boolean);
+      entries = [];
+      tombstones = [];
+      rows.forEach(function(r){
+        var e = normalize(r);
+        if(!e) return;
+        if(e.deletedAt) tombstones.push(e); else entries.push(e);
+      });
       var utcIds = {};
       entries.forEach(function(e){ if(migrateUnableToCheck(e)) utcIds[e.id] = 1; });
       var changed = rows.some(function(r){
@@ -763,7 +845,7 @@ function initDB(){
       });
       if(migratePencil()) changed = true;
       return migrateOld().then(function(moved){
-        if(changed && !moved) return dbWriteAll(entries).catch(function(){});
+        if(changed && !moved) return dbWriteAll(storedSnapshot()).catch(function(){});
         /* write back only the migrated entries, exactly as stored apart from functionality */
         var put = rows.filter(function(r){ return r && utcIds[String(r.id)]; }).map(function(r){ var c = JSON.parse(JSON.stringify(r)); c.functionality = "Unable to check"; return c; });
         if(put.length && !moved) return dbPutSome(put).catch(function(){});
@@ -780,7 +862,10 @@ function migratePencil(){
     var t = ((e.productName || "") + " " + (e.model || "")).toLowerCase();
     if(t.indexOf("apple pencil") >= 0 && e.lockState !== "Unable to charge"){
       if(!e.functionality && LOCK_FORCES[e.lockState]) e.functionality = LOCK_FORCES[e.lockState];
-      e.lockState = "Unable to charge"; n++;
+      e.lockState = "Unable to charge";
+      e.pending = true;
+      e.updatedAt = new Date().toISOString();
+      n++;
     }
   });
   lsSet(PENCIL_FLAG, "1");
@@ -807,7 +892,7 @@ function migrateLock(e){
   /* no rewrite of stored functionality on load (keeps older entries exactly as saved) */
   return e;
 }
-function normalize(o){
+function normalize(o, opts){
   if(!o || typeof o !== "object") return null;
   var e = { id: String(o.id || uid()), createdAt: o.createdAt || new Date().toISOString(), updatedAt: o.updatedAt || o.createdAt || new Date().toISOString() };
   if(o.lockState == null && o.lock_state != null) o = Object.assign({}, o, {lockState: o.lock_state});
@@ -820,6 +905,12 @@ function normalize(o){
   if(hwRaw != null){ var hl = hwList({hardwareState: hwRaw}); if(hl.length) e.hardwareState = hl; else delete e.hardwareState; }
   else delete e.hardwareState;
   e.startTime = fixDT(e.startTime); e.finishTime = fixDT(e.finishTime);
+  if(opts && opts.synced) e.pending = false;
+  else if(o.pending === false || o.pending === "false" || o.pending === 0) e.pending = false;
+  else if(o.pending === true || o.pending === "true" || o.pending === 1) e.pending = true;
+  else e.pending = true; /* a v1 row has never been synced */
+  var del = o.deletedAt != null ? o.deletedAt : o.deleted_at;
+  e.deletedAt = del ? String(del) : null;
   return e;
 }
 /* accept "YYYY-MM-DD HH:MM", "YYYY-MM-DDTHH:MM:SS", ISO with seconds */
@@ -1082,12 +1173,14 @@ function onSave(ev){
         entries[i].missingNone = d.missingNone; if(d.missingNone) entries[i].missingParts="";
         if(d.hardwareState.length) entries[i].hardwareState = d.hardwareState; else delete entries[i].hardwareState;
         entries[i].updatedAt = now;
+        entries[i].pending = true;
+        entries[i].deletedAt = null;
         wasEdit = true;
       }
       editingId = null;
     }
     if(!wasEdit){
-      var e = { id: uid(), createdAt: now, updatedAt: now };
+      var e = { id: uid(), createdAt: now, updatedAt: now, pending: true, deletedAt: null };
       FIELDS.forEach(function(f){ e[f] = d[f].trim(); });
       e.missingNone = d.missingNone; if(d.missingNone) e.missingParts="";
       if(d.hardwareState.length) e.hardwareState = d.hardwareState;
@@ -1258,7 +1351,7 @@ function renderStats(){
   var bl = Object.keys(b).sort(function(x,y){ return b[y]-b[x] || x.localeCompare(y); });
   $("stBrands").querySelector("tbody").innerHTML = bl.length ? bl.map(function(k){ return '<tr class="tap" data-val="'+esc(k === "(no brand)" ? "__blank" : k)+'"><td>'+esc(k)+"</td><td>"+b[k]+"</td></tr>"; }).join("") : '<tr><td class="empty">No data yet</td><td></td></tr>';
 }
-function renderAll(){ renderList(); renderStats(); renderBrands(); if(currentView === "detail") renderDetail(); }
+function renderAll(){ renderList(); renderStats(); renderBrands(); if(currentView === "detail") renderDetail(); renderSyncStatus(); }
 
 /* ---------- CSV / JSON ---------- */
 var CSV_COLS = [
@@ -1354,6 +1447,10 @@ function mergeImport(list){
     e.functionality = canon(e.functionality, FUNCS, FUNC_ALIASES);
     e.lockState = canon(e.lockState, LOCKS, LOCK_ALIASES);
     e.finalGrade = canon(e.finalGrade, GRADES, FINAL_ALIASES);
+    e.pending = true;
+    e.deletedAt = null;
+    e.updatedAt = new Date().toISOString();
+    tombstones = tombstones.filter(function(x){ return x.id !== e.id; });
     var i = o.id ? entries.findIndex(function(x){ return x.id === e.id; }) : -1;
     if(i>=0){
       /* a file without a Hardware state column keeps the saved hardware state */
@@ -1808,7 +1905,14 @@ on("detailDel", "click", function(){
 on("detailDelNo", "click", function(){ $("detailConfirm").className = "confirmbox"; });
 on("detailDelYes", "click", function(){
   var id = detailId;
-  entries = entries.filter(function(x){ return x.id !== id; });
+  var now = new Date().toISOString();
+  if(window.DeviceTestSync && DeviceTestSync.softDelete){
+    var next = DeviceTestSync.softDelete({entries:entries, tombstones:tombstones}, id, now);
+    if(next.ok){ entries = next.entries; tombstones = next.tombstones; }
+    else entries = entries.filter(function(x){ return x.id !== id; });
+  } else {
+    entries = entries.filter(function(x){ return x.id !== id; });
+  }
   if(editingId === id) resetForm();
   save(); renderAll();
   $("detailConfirm").className = "confirmbox";
@@ -1918,6 +2022,278 @@ function hwStatsRows(src){
   return rows.join("");
 }
 
+/* ---------- sync (optional; the log stays on this device when no server is set) ---------- */
+var SYNC_SETTINGS_KEY = "amDeviceTestLog.syncSettings.v1";
+var SYNC_CURSOR_KEY = "amDeviceTestLog.syncCursor.v1";
+var SYNC_DEBOUNCE_MS = 1500;
+var syncPhase = "local";
+var syncDetail = "";
+var syncTimer = null;
+var syncing = false;
+var syncQueued = false;
+var probeCache = null;
+
+function readSyncSettings(){
+  try {
+    var raw = lsGet(SYNC_SETTINGS_KEY);
+    if(raw){
+      var o = JSON.parse(raw);
+      if(o && typeof o === "object") return { url: String(o.url || ""), token: String(o.token || ""), off: !!o.off };
+    }
+  } catch(e){}
+  return { url: "", token: "", off: false };
+}
+function writeSyncSettings(s){
+  probeCache = null;
+  lsSet(SYNC_SETTINGS_KEY, JSON.stringify({ url: s.url || "", token: s.token || "", off: !!s.off }));
+}
+function readCursor(){
+  var n = parseInt(lsGet(SYNC_CURSOR_KEY) || "0", 10);
+  return isFinite(n) && n > 0 ? n : 0;
+}
+function writeCursor(n){ lsSet(SYNC_CURSOR_KEY, String(n || 0)); }
+function sameOriginBase(){
+  try {
+    if(location.protocol !== "http:" && location.protocol !== "https:") return "";
+    return location.origin;
+  } catch(e){ return ""; }
+}
+function syncActiveBase(){
+  var s = readSyncSettings();
+  if(s.off) return "";
+  if(window.DeviceTestSync && DeviceTestSync.apiBase){
+    var custom = DeviceTestSync.apiBase(s.url);
+    if(custom) return custom;
+  }
+  return probeCache || "";
+}
+function pendingCount(){
+  var n = 0;
+  entries.forEach(function(e){ if(e && e.pending) n++; });
+  tombstones.forEach(function(e){ if(e && e.pending) n++; });
+  return n;
+}
+function renderSyncStatus(){
+  var el = $("syncStatus");
+  if(!el) return;
+  var n = pendingCount();
+  var offline = false;
+  try { offline = navigator.onLine === false; } catch(e){}
+  var configured = !!syncActiveBase();
+  var text = "Local only";
+  var cls = "netstatus syncstatus";
+  if(syncPhase === "syncing") text = "Syncing\u2026";
+  else if(!configured) text = "Local only";
+  else if(syncPhase === "error"){ text = "Sync error"; cls += " error"; }
+  else if(offline){ text = n ? ("Offline \u00b7 " + n + " pending") : "Offline"; cls += " offline"; }
+  else if(n > 0){ text = n === 1 ? "1 pending" : (n + " pending"); cls += " pending"; }
+  else { text = "Synced"; cls += " ok"; }
+  el.className = cls;
+  el.textContent = text;
+}
+function scheduleSync(delay){
+  if(syncTimer) clearTimeout(syncTimer);
+  var wait = delay == null ? SYNC_DEBOUNCE_MS : delay;
+  syncTimer = setTimeout(function(){ syncTimer = null; autoSync(); }, wait);
+}
+function autoSync(){
+  var s = readSyncSettings();
+  if(s.off){ syncPhase = "local"; renderSyncStatus(); return; }
+  resolveBase().then(function(base){
+    if(!base){ syncPhase = "local"; renderSyncStatus(); return; }
+    var offline = false;
+    try { offline = navigator.onLine === false; } catch(e){}
+    if(offline){ syncPhase = "offline"; renderSyncStatus(); return; }
+    syncNow();
+  }).catch(function(){ syncPhase = "error"; renderSyncStatus(); });
+}
+function probe(base){
+  return syncFetch(base + "/healthz", "GET").then(function(res){
+    if(!res.ok) return false;
+    return res.json().then(function(body){ return !!(body && body.status === "ok"); }, function(){ return false; });
+  }, function(){ return false; });
+}
+function resolveBase(){
+  var s = readSyncSettings();
+  if(s.off) return Promise.resolve("");
+  if(window.DeviceTestSync && DeviceTestSync.apiBase){
+    var custom = DeviceTestSync.apiBase(s.url);
+    if(custom) return Promise.resolve(custom);
+  } else if(s.url) return Promise.resolve("");
+  if(probeCache !== null) return Promise.resolve(probeCache);
+  var origin = sameOriginBase();
+  if(!origin){ probeCache = ""; return Promise.resolve(""); }
+  return probe(origin).then(function(ok){
+    probeCache = ok ? origin : "";
+    return probeCache;
+  });
+}
+function syncFetch(url, method, payload){
+  var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, 20000) : null;
+  var headers = { "Accept": "application/json" };
+  if(payload != null) headers["Content-Type"] = "application/json";
+  var token = readSyncSettings().token;
+  if(token) headers.Authorization = "Bearer " + token;
+  var opts = { method: method, headers: headers, cache: "no-store" };
+  if(payload != null) opts.body = JSON.stringify(payload);
+  if(ctrl) opts.signal = ctrl.signal;
+  return fetch(url, opts).then(function(res){
+    if(timer) clearTimeout(timer);
+    return res;
+  }, function(err){
+    if(timer) clearTimeout(timer);
+    throw err;
+  });
+}
+function syncError(res){
+  return res.json().catch(function(){ return {}; }).then(function(body){
+    var msg = body && body.error ? body.error : ("Sync failed (" + res.status + ")");
+    if(res.status === 401) msg = "The server rejected the token.";
+    var err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  });
+}
+function syncNow(){
+  if(!window.DeviceTestSync){
+    syncPhase = "error";
+    syncDetail = "Sync code did not load.";
+    renderSyncStatus();
+    return Promise.resolve();
+  }
+  if(syncing){ syncQueued = true; return Promise.resolve(); }
+  syncing = true;
+  syncPhase = "syncing";
+  renderSyncStatus();
+  return resolveBase().then(function(base){
+    if(!base){ syncPhase = "local"; return; }
+    var offline = false;
+    try { offline = navigator.onLine === false; } catch(e){}
+    if(offline){ syncPhase = "offline"; return; }
+    return pushAll(base).then(function(){ return pullAll(base); });
+  }).then(function(){
+    if(syncPhase === "syncing") syncPhase = "idle";
+    return persistSynced();
+  }).then(function(){
+    renderAll();
+  }).catch(function(err){
+    syncPhase = "error";
+    syncDetail = err && err.message ? err.message : "Sync failed";
+    try { showMsg("syncMsg", syncDetail, "err"); } catch(e){}
+  }).then(function(){
+    syncing = false;
+    renderSyncStatus();
+    if(syncQueued){ syncQueued = false; return syncNow(); }
+  });
+}
+function pushAll(base){
+  var batch = DeviceTestSync.pendingPayload({entries:entries, tombstones:tombstones});
+  if(!batch.length) return Promise.resolve();
+  var sent = {};
+  batch.forEach(function(e){ sent[e.id] = e.updatedAt; });
+  var chunks = DeviceTestSync.chunk(batch, 200);
+  var chain = Promise.resolve();
+  chunks.forEach(function(part){
+    chain = chain.then(function(){
+      return syncFetch(base + "/api/v1/sync", "POST", {entries: part}).then(function(res){
+        if(!res.ok) return syncError(res);
+        return res.json();
+      }).then(function(body){
+        var next = DeviceTestSync.applyPushResults({entries:entries, tombstones:tombstones}, (body && body.results) || [], sent);
+        entries = next.entries;
+        tombstones = next.tombstones;
+      });
+    });
+  });
+  return chain;
+}
+function pullAll(base){
+  function once(){
+    var since = readCursor();
+    return syncFetch(base + "/api/v1/sync?since=" + encodeURIComponent(String(since)), "GET").then(function(res){
+      if(!res.ok) return syncError(res);
+      return res.json();
+    }).then(function(page){
+      page = page || {};
+      var remote = (page.entries || []).map(function(raw){
+        var adopted = DeviceTestSync.adoptRemote(raw);
+        return adopted ? normalize(adopted, {synced:true}) : null;
+      }).filter(Boolean);
+      var next = DeviceTestSync.mergePull({entries:entries, tombstones:tombstones}, remote);
+      entries = next.entries;
+      tombstones = next.tombstones;
+      entries.forEach(function(e){ if(migrateUnableToCheck(e)) syncQueued = true; });
+      writeCursor(DeviceTestSync.advanceCursor(since, page.cursor));
+      if(page.hasMore) return once();
+    });
+  }
+  return once();
+}
+function openSyncSettings(){
+  var s = readSyncSettings();
+  var server = $("syncServer"), token = $("syncToken");
+  if(server) server.value = s.url || "";
+  if(token) token.value = s.token || "";
+  var modal = $("syncModal");
+  if(modal) modal.hidden = false;
+  if(syncDetail && syncPhase === "error") showMsg("syncMsg", syncDetail, "err");
+  try { if(server) server.focus(); } catch(e){}
+}
+function closeSyncSettings(){ var modal = $("syncModal"); if(modal) modal.hidden = true; }
+function saveSyncSettings(turnOff){
+  var url = ($("syncServer") && $("syncServer").value || "").trim();
+  var token = $("syncToken") ? $("syncToken").value : "";
+  if(url && window.DeviceTestSync){
+    var base = DeviceTestSync.apiBase(url);
+    if(!base){ showMsg("syncMsg", "Enter the full server address, including the scheme.", "err"); return; }
+    url = base;
+    if($("syncServer")) $("syncServer").value = url;
+  }
+  writeSyncSettings({ url: url, token: token, off: !!turnOff });
+  if(turnOff){
+    syncPhase = "local";
+    renderSyncStatus();
+    showMsg("syncMsg", "Sync is off. Entries stay on this device. Export still works.", "ok");
+    return;
+  }
+  showMsg("syncMsg", url ? "Saved. Sync will use that server." : "Saved. If this site hosts the log, sync will use it.", "ok");
+  scheduleSync(0);
+}
+function onSyncNowClick(){
+  var s = readSyncSettings();
+  if(s.off){ openSyncSettings(); showMsg("syncMsg", "Sync is off. Save a server to turn it on.", "err"); return; }
+  resolveBase().then(function(base){
+    if(!base){
+      openSyncSettings();
+      showMsg("syncMsg", "No sync server yet. Paste the cluster address, or open this page from that server and leave the address blank.", "err");
+      return;
+    }
+    var offline = false;
+    try { offline = navigator.onLine === false; } catch(e){}
+    if(offline){
+      syncPhase = "offline";
+      renderSyncStatus();
+      openSyncSettings();
+      showMsg("syncMsg", "This device is offline. Entries stay here and sync when it is back online.", "err");
+      return;
+    }
+    syncNow();
+  });
+}
+on("syncSettingsBtn", "click", openSyncSettings);
+on("syncClose", "click", closeSyncSettings);
+on("syncSave", "click", function(){ saveSyncSettings(false); });
+on("syncOff", "click", function(){ saveSyncSettings(true); });
+on("syncNowBtn", "click", onSyncNowClick);
+on("syncNowModal", "click", function(){ saveSyncSettings(false); });
+on("syncModal", "click", function(ev){ if(ev.target && ev.target.id === "syncModal") closeSyncSettings(); });
+try {
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape"){ var modal = $("syncModal"); if(modal && !modal.hidden) closeSyncSettings(); }
+  });
+} catch(e){}
+
 /* ---------- connection pill and app-shell updates ---------- */
 function renderNet(){
   var el = $("netStatus");
@@ -1929,10 +2305,11 @@ function renderNet(){
   el.textContent = off ? "Offline" : "Online";
 }
 try {
-  window.addEventListener("online", renderNet);
-  window.addEventListener("offline", renderNet);
+  window.addEventListener("online", function(){ renderNet(); scheduleSync(0); });
+  window.addEventListener("offline", function(){ renderNet(); renderSyncStatus(); });
 } catch(e){}
 renderNet();
+renderSyncStatus();
 
 function registerAppShell(){
   if(!("serviceWorker" in navigator)) return;
@@ -2005,6 +2382,7 @@ function finishStartup(){
   }
   setReady(true);
   if(dbBlocked) showStorageWarn();
+  scheduleSync(0);
 }
 try {
   initDB().then(finishStartup, function(){ dbBlocked = true; finishStartup(); });

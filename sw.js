@@ -3,11 +3,12 @@
    HTML is network-first, so an online launch picks up a new deploy, then works
    offline. Bump CACHE (and the footer version) when shipped shell files change
    and should replace the previous cache immediately. */
-var CACHE = "device-test-log-v2026-12-21.2";
+var CACHE = "device-test-log-v2026-12-21.3";
 var SHELL = [
   "./index.html",
   "./device-test-log.html",
   "./manifest.webmanifest",
+  "./sync-logic.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png"
@@ -114,12 +115,25 @@ function staleWhileRevalidate(request) {
   });
 }
 
+function isUncachedAPI(url) {
+  var path = url.pathname || "";
+  if (path === "/healthz" || path.slice(-8) === "/healthz") return true;
+  if (path.indexOf("/api/") !== -1) return true;
+  return false;
+}
+
 self.addEventListener("fetch", function(event) {
   var request = event.request;
-  if (!request || request.method !== "GET") return;
+  if (!request) return;
   var url;
   try { url = new URL(request.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
+  /* /api and /healthz are the sync server. Never cache them, including GET pulls. */
+  if (isUncachedAPI(url)) {
+    event.respondWith(fetch(request));
+    return;
+  }
+  if (request.method !== "GET") return;
   if (url.pathname.slice(-6) === "/sw.js") return;
 
   if (isNavigation(request)) {
