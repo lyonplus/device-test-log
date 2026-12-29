@@ -569,7 +569,7 @@ table.stats tr.tap:active{background:var(--chip)}
       <p class="note">Your entries are saved in this browser's local database (IndexedDB). They stay on this device when sync is off. If Sync settings has a server, changes upload when you are online. If you clear browser data or change phone, export a backup or sync first. After this page has loaded once online, the home-screen app opens without a network.</p>
     </section>
   </div>
-  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-21.3</footer>
+  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-29.1</footer>
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="Main">
@@ -929,6 +929,7 @@ function readForm(){
   d.hardwareState = readHw();
   d.missingNone = $("missingNone").checked;
   d.editingId = editingId;
+  if(copyingEntry) d.copyingEntry = true;
   return d;
 }
 /* Screen size dropdown: a saved value not in the list (old free text, imports) shows as "Other..." with the exact text */
@@ -1034,6 +1035,7 @@ function writeForm(d){
   if(forcedFunc()) funcAutoByLock = true; /* loaded with a forcing lock state: treat as set by the rule */
   applyGradeRule(true); /* keep a saved final grade; do not rewrite IndexedDB entries on load */
   editingId = d.editingId || null;
+  copyingEntry = !!d.copyingEntry && !editingId;
   updateEditUI();
   updateDuration();
 }
@@ -1154,11 +1156,11 @@ function onSave(ev){
   if(lastSaveAt) return; /* a click on Save entry can also fire submit: handle it once */
   lastSaveAt = 1; setTimeout(function(){ lastSaveAt = 0; }, 0);
   try {
-    if(!$("finalGrade").value) applyGradeRule(false); /* blank grade follows FRP / As Is when the rule applies */
+    if(!copyingEntry && !$("finalGrade").value) applyGradeRule(false); /* blank grade follows FRP / As Is when the rule applies */
     var d = readForm();
     /* new entry: finish time = moment of Save entry, unless already filled in */
     var autoFinish = false;
-    if(!editingId && !d.finishTime){ d.finishTime = nowLocal(); $("finishTime").value = d.finishTime; updateDuration(); autoFinish = true; }
+    if(!editingId && !copyingEntry && !d.finishTime){ d.finishTime = nowLocal(); $("finishTime").value = d.finishTime; updateDuration(); autoFinish = true; }
     var errs = validate(d);
     if(errs.length){
       if(autoFinish){ $("finishTime").value = ""; updateDuration(); saveDraft(); } /* undo auto finish if not saved */
@@ -1219,20 +1221,35 @@ function cancelEdit(){
   if(rid && findEntry(rid)) openDetail(rid, detailFrom);
 }
 
+/* copy every user-facing field; internal ids, timestamps and sync fields are not copied */
+var copyingEntry = false;
+function duplicateData(src){
+  var copy = {};
+  FIELDS.forEach(function(f){
+    var v = src[f];
+    copy[f] = v == null ? "" : (typeof v === "object" ? JSON.parse(JSON.stringify(v)) : v);
+  });
+  copy.missingNone = !!src.missingNone;
+  copy.hardwareState = hwList(src);
+  copy.editingId = null;
+  copy.copyingEntry = true;
+  return copy;
+}
+var DUPLICATE_MSG = "Copied all fields. Adjust the serial number and times if needed, then save.";
+
 function duplicateLast(){
   if(!entries.length){ showMsg("formMsg", "No saved entries to duplicate yet.", "err"); return; }
   var last = sorted()[0];
   var d = readForm();
   var hasData = FIELDS.some(function(f){ return f!=="startTime" && d[f] && String(d[f]).trim(); }) || d.missingNone || (d.hardwareState.length && !(d.hardwareState.length === 1 && d.hardwareState[0] === "Normal"));
   var doCopy = function(){
-    writeForm({ company:last.company, productName:last.productName, model:last.model, screenSize:last.screenSize,
-      appearance:last.appearance, functionality:last.functionality, lockState:last.lockState, finalGrade:last.finalGrade,
-      missingParts:last.missingParts, missingNone:last.missingNone, hardwareState: hwList(last), startTime:nowLocal(), editingId:null });
+    writeForm(duplicateData(last));
+    editReturnId = null;
     saveDraft();
-    showMsg("formMsg", "Copied brand, product, model, grades, lock state, hardware state and missing parts. Add the serial number. Times are filled in automatically.", "ok");
+    showMsg("formMsg", DUPLICATE_MSG, "ok");
     try { $("serial").focus(); } catch(e){}
   };
-  if(hasData) askConfirm("Replace what is in the form with a copy of the last entry?", "Replace", doCopy);
+  if(editingId || hasData) askConfirm("Replace what is in the form with a copy of the last entry?", "Replace", doCopy);
   else doCopy();
 }
 
@@ -1887,12 +1904,11 @@ on("detailDup", "click", function(){
   var hasData = !editingId && (FIELDS.some(function(f){ return f!=="startTime" && d[f] && String(d[f]).trim(); }) || d.missingNone || (d.hardwareState.length && !(d.hardwareState.length === 1 && d.hardwareState[0] === "Normal")));
   var doCopy = function(){
     beginNewEntry();
-    writeForm({ company:last.company, productName:last.productName, model:last.model, screenSize:last.screenSize,
-      appearance:last.appearance, functionality:last.functionality, lockState:last.lockState, finalGrade:last.finalGrade,
-      missingParts:last.missingParts, missingNone:last.missingNone, hardwareState: hwList(last), startTime:nowLocal(), editingId:null });
+    writeForm(duplicateData(last));
+    editReturnId = null;
     saveDraft();
     showView("new"); scrollTopNow();
-    showMsg("formMsg", "Copied this device's details. Add the serial number, then save.", "ok");
+    showMsg("formMsg", DUPLICATE_MSG, "ok");
     try { $("serial").focus(); } catch(e){}
   };
   if(editingId || hasData) askConfirm("Replace what is in the New form with a copy of this device?", "Replace", doCopy);
