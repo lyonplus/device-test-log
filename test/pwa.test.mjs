@@ -587,8 +587,8 @@ function storedEntryApi() {
 
 test("FRP is a final grade in the form, filters, stats list, and badge styles", () => {
   assert.match(indexHtml, /var GRADES = \["New","Open Box","Like New","Used","FRP","As Is"\];/);
-  assert.match(indexHtml, /Device Test Log · v2026-12-29\.1/);
-  assert.equal(cacheName(), "device-test-log-v2026-12-29.1");
+  assert.match(indexHtml, /Device Test Log · v2026-12-30\.1/);
+  assert.equal(cacheName(), "device-test-log-v2026-12-30.1");
   assert.match(indexHtml, /id="gradeHelp"/);
   assert.match(indexHtml, /aria-describedby="gradeHelp"/);
   assert.match(indexHtml, /FRP: the hardware is good, and the device is locked \(account, activation, or screen lock\)\./);

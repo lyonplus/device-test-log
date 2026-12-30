@@ -569,7 +569,7 @@ table.stats tr.tap:active{background:var(--chip)}
       <p class="note">Your entries are saved in this browser's local database (IndexedDB). They stay on this device when sync is off. If Sync settings has a server, changes upload when you are online. If you clear browser data or change phone, export a backup or sync first. After this page has loaded once online, the home-screen app opens without a network.</p>
     </section>
   </div>
-  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-29.1</footer>
+  <footer>Device Test Log, for personal use at work.<br>Device Test Log · v2026-12-30.1</footer>
 </main>
 
 <nav class="tabbar" id="tabbar" aria-label="Main">
@@ -1160,7 +1160,7 @@ function onSave(ev){
     var d = readForm();
     /* new entry: finish time = moment of Save entry, unless already filled in */
     var autoFinish = false;
-    if(!editingId && !copyingEntry && !d.finishTime){ d.finishTime = nowLocal(); $("finishTime").value = d.finishTime; updateDuration(); autoFinish = true; }
+    if(!editingId && !d.finishTime){ d.finishTime = nowLocal(); $("finishTime").value = d.finishTime; updateDuration(); autoFinish = true; }
     var errs = validate(d);
     if(errs.length){
       if(autoFinish){ $("finishTime").value = ""; updateDuration(); saveDraft(); } /* undo auto finish if not saved */
@@ -1229,13 +1229,15 @@ function duplicateData(src){
     var v = src[f];
     copy[f] = v == null ? "" : (typeof v === "object" ? JSON.parse(JSON.stringify(v)) : v);
   });
+  copy.startTime = nowLocal(); /* a duplicate starts a new test */
+  copy.finishTime = "";
   copy.missingNone = !!src.missingNone;
   copy.hardwareState = hwList(src);
   copy.editingId = null;
   copy.copyingEntry = true;
   return copy;
 }
-var DUPLICATE_MSG = "Copied all fields. Adjust the serial number and times if needed, then save.";
+var DUPLICATE_MSG = "Copied all fields except the times. Adjust the serial number if needed, then save.";
 
 function duplicateLast(){
   if(!entries.length){ showMsg("formMsg", "No saved entries to duplicate yet.", "err"); return; }
